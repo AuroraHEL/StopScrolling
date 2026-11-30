@@ -66,6 +66,7 @@ fun UsageBreakdownScreen(
     state: UsageBreakdownUiState,
     onBack: () -> Unit,
     onOpenUsageSettings: () -> Unit,
+    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -101,6 +102,10 @@ fun UsageBreakdownScreen(
 
                 !state.hasUsagePermission -> {
                     PermissionMissingState(onOpenUsageSettings = onOpenUsageSettings)
+                }
+
+                state.hasError -> {
+                    ErrorBreakdownState(onRetry = onRetry)
                 }
 
                 state.items.isEmpty() -> {
@@ -178,6 +183,53 @@ private fun PermissionMissingState(
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(stringResource(R.string.usage_breakdown_open_settings))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorBreakdownState(
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
+            )
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.usage_breakdown_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.usage_breakdown_error),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.usage_breakdown_retry))
                 }
             }
         }

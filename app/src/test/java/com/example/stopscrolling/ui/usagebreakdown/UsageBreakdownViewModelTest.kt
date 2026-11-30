@@ -136,4 +136,59 @@ class UsageBreakdownViewModelTest {
             assertFalse(state.hasUsagePermission)
             assertTrue(state.items.isEmpty())
         }
+
+    @Test
+    fun refreshBreakdown_whenUnexpectedExceptionThrown_exposesErrorState() =
+        runTest(testDispatcher) {
+            val viewModel = UsageBreakdownViewModel(
+                hasPermission = { true },
+                loadBreakdown = { throw IllegalStateException("UsageStats failure") },
+                ioDispatcher = testDispatcher
+            )
+
+            viewModel.refreshBreakdown()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isLoading)
+            assertTrue(state.hasUsagePermission)
+            assertTrue(state.hasError)
+            assertTrue(state.items.isEmpty())
+        }
+
+    @Test
+    fun refreshBreakdown_afterErrorOrPermissionRevoked_recoversOnRetry() =
+        runTest(testDispatcher) {
+            var shouldFail = true
+            val item = AppUsageBreakdownItem(
+                packageName = "com.spotify.music",
+                appName = "Spotify",
+                icon = null,
+                durationMillis = 15 * 60_000L,
+                proportion = 1.0f
+            )
+            val viewModel = UsageBreakdownViewModel(
+                hasPermission = { true },
+                loadBreakdown = {
+                    if (shouldFail) throw RuntimeException("Temporary failure")
+                    listOf(item)
+                },
+                ioDispatcher = testDispatcher
+            )
+
+            viewModel.refreshBreakdown()
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.hasError)
+
+            shouldFail = false
+            viewModel.refreshBreakdown()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isLoading)
+            assertFalse(state.hasError)
+            assertTrue(state.hasUsagePermission)
+            assertEquals(listOf(item), state.items)
+        }
 }
+

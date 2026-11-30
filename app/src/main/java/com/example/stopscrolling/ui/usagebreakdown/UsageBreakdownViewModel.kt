@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.stopscrolling.StopScrollingApp
 import com.example.stopscrolling.hasUsageStatsPermission
 import com.example.stopscrolling.usage.AppUsageBreakdownItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,8 @@ data class UsageBreakdownUiState(
     val items: List<AppUsageBreakdownItem> = emptyList(),
     val totalDurationMillis: Long = 0L,
     val isLoading: Boolean = true,
-    val hasUsagePermission: Boolean = true
+    val hasUsagePermission: Boolean = true,
+    val hasError: Boolean = false
 )
 
 /**
@@ -46,7 +48,8 @@ class UsageBreakdownViewModel(
                     items = emptyList(),
                     totalDurationMillis = 0L,
                     isLoading = false,
-                    hasUsagePermission = false
+                    hasUsagePermission = false,
+                    hasError = false
                 )
             }
             return
@@ -56,7 +59,8 @@ class UsageBreakdownViewModel(
             _uiState.update {
                 it.copy(
                     isLoading = true,
-                    hasUsagePermission = true
+                    hasUsagePermission = true,
+                    hasError = false
                 )
             }
         }
@@ -72,16 +76,30 @@ class UsageBreakdownViewModel(
                         items = breakdown,
                         totalDurationMillis = totalMillis,
                         isLoading = false,
-                        hasUsagePermission = true
+                        hasUsagePermission = true,
+                        hasError = false
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: SecurityException) {
                 _uiState.update {
                     it.copy(
                         items = emptyList(),
                         totalDurationMillis = 0L,
                         isLoading = false,
-                        hasUsagePermission = false
+                        hasUsagePermission = false,
+                        hasError = false
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        items = emptyList(),
+                        totalDurationMillis = 0L,
+                        isLoading = false,
+                        hasUsagePermission = true,
+                        hasError = true
                     )
                 }
             }
