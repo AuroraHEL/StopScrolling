@@ -31,6 +31,7 @@ import com.example.stopscrolling.data.InstalledApp
 import com.example.stopscrolling.ui.dashboard.DailyUsageViewModel
 import com.example.stopscrolling.ui.dashboard.DashboardScreen
 import com.example.stopscrolling.ui.dashboard.DashboardViewModel
+import com.example.stopscrolling.ui.dashboard.StreakViewModel
 import com.example.stopscrolling.ui.editgroup.EditGroupScreen
 import com.example.stopscrolling.ui.newgroup.NewGroupScreen
 import com.example.stopscrolling.ui.newgroup.NewGroupViewModel
@@ -132,6 +133,22 @@ fun AppNavHost(
             val dailyUsageState by
             dailyUsageViewModel.uiState.collectAsStateWithLifecycle()
 
+            // US-31: daily streak
+            val streakViewModel: StreakViewModel =
+                viewModel(factory = StreakViewModel.Factory)
+
+            val streakState by
+            streakViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (true) {
+                        streakViewModel.refreshStreak()
+                        delay(StreakViewModel.REFRESH_INTERVAL_MILLIS)
+                    }
+                }
+            }
+
             LaunchedEffect(lifecycleOwner) {
                 lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
@@ -145,6 +162,7 @@ fun AppNavHost(
                 groups = groups,
                 pendingChanges = pendingChanges,
                 dailyUsageState = dailyUsageState,
+                streakState = streakState,
 
                 onOpenUsageSettings = {
                     try {
