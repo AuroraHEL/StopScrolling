@@ -122,5 +122,25 @@ class DailyUsageArchiverRegulatedTest {
 
         override suspend fun getAll(): List<DailyUsage> =
             records.values.sortedByDescending { it.dayStartMillis }
+
+        override suspend fun getUsageInRange(
+            startMillis: Long,
+            endMillis: Long
+        ): List<DailyUsage> =
+            records.values
+                .filter { it.dayStartMillis in startMillis until endMillis }
+                .sortedBy { it.dayStartMillis }
+
+        override suspend fun getUsageForWeek(nowMillis: Long): List<DailyUsage> =
+            getUsageInRange(
+                WeekBoundary.startOfWeekMillis(nowMillis),
+                WeekBoundary.startOfNextWeekMillis(nowMillis)
+            )
+
+        override suspend fun getUsageForMonth(nowMillis: Long): List<DailyUsage> =
+            getUsageInRange(
+                MonthBoundary.startOfMonthMillis(nowMillis),
+                MonthBoundary.startOfNextMonthMillis(nowMillis)
+            )
     }
 }

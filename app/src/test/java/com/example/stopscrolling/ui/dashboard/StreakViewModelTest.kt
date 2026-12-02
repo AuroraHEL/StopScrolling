@@ -2,6 +2,8 @@ package com.example.stopscrolling.ui.dashboard
 
 import com.example.stopscrolling.data.DailyUsage
 import com.example.stopscrolling.data.repository.DailyUsageRepository
+import com.example.stopscrolling.usage.MonthBoundary
+import com.example.stopscrolling.usage.WeekBoundary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -168,5 +170,25 @@ class StreakViewModelTest {
             if (failing) throw IllegalStateException("Room is not available")
             return records.values.sortedByDescending { it.dayStartMillis }
         }
+
+        override suspend fun getUsageInRange(
+            startMillis: Long,
+            endMillis: Long
+        ): List<DailyUsage> =
+            records.values
+                .filter { it.dayStartMillis in startMillis until endMillis }
+                .sortedBy { it.dayStartMillis }
+
+        override suspend fun getUsageForWeek(nowMillis: Long): List<DailyUsage> =
+            getUsageInRange(
+                WeekBoundary.startOfWeekMillis(nowMillis),
+                WeekBoundary.startOfNextWeekMillis(nowMillis)
+            )
+
+        override suspend fun getUsageForMonth(nowMillis: Long): List<DailyUsage> =
+            getUsageInRange(
+                MonthBoundary.startOfMonthMillis(nowMillis),
+                MonthBoundary.startOfNextMonthMillis(nowMillis)
+            )
     }
 }
