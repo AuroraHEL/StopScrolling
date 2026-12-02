@@ -100,6 +100,7 @@
     <!-- Daily usage card (US-27) -->
     <string name="daily_usage_card_title">Today\'s Screen Time</string>
     <string name="daily_usage_card_subtitle">Total phone usage today</string>
+    <string name="daily_usage_card_subtitle_clickable">Total phone usage today • Tap for breakdown</string>
     <string name="daily_usage_loading">Loading&#8230;</string>
     <string name="daily_usage_permission_missing">Usage Access permission was revoked. Re-enable it in Settings to view your daily screen time.</string>
     <string name="daily_usage_open_settings">Open Settings</string>
@@ -119,4 +120,17 @@
     <string name="capability_error">Something went wrong. Please try again.</string>
     <string name="capability_retry">Retry</string>
 
+    <!-- Per-app usage breakdown screen (US-28) -->
+    <string name="usage_breakdown_title">Daily App Breakdown</string>
+    <string name="usage_breakdown_total_label">Total Today</string>
+    <string name="usage_breakdown_loading">Loading app usage&#8230;</string>
+    <string name="usage_breakdown_empty_title">No app usage recorded today</string>
+    <string name="usage_breakdown_empty_subtitle">Once you use apps on your phone today, their screen time breakdown will appear here.</string>
+    <string name="usage_breakdown_permission_missing">Usage Access permission was revoked. Re-enable it in Settings to view your daily app breakdown.</string>
+    <string name="usage_breakdown_open_settings">Open Settings</string>
+    <string name="usage_breakdown_error">Could not load app usage. Please try again.</string>
+    <string name="usage_breakdown_retry">Retry</string>
+    <string name="usage_breakdown_row_content_description">%1$s, %2$s, %3$d percent of today\'s screen time</string>
+    <string name="usage_breakdown_percentage">%1$d%%</string>
+    <string name="duration_less_than_minute">&lt; 1 min</string>
 </resources>
