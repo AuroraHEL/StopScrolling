@@ -57,8 +57,19 @@ import com.example.stopscrolling.ui.overlay.formatDuration
 import com.example.stopscrolling.ui.theme.StopScrollingTheme
 import com.example.stopscrolling.usage.AppUsageBreakdownItem
 import kotlin.math.roundToInt
+import androidx.compose.ui.platform.testTag
 
 private const val MILLIS_PER_MINUTE = 60_000L
+
+internal fun calculateRelativeBarProgress(
+    durationMillis: Long,
+    maxDurationMillis: Long
+): Float {
+    if (maxDurationMillis <= 0L || durationMillis <= 0L) return 0f
+    return (durationMillis.toFloat() / maxDurationMillis.toFloat()).coerceIn(0f, 1f)
+}
+
+internal fun usageBarTestTag(packageName: String): String = "usage_bar_$packageName"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -265,6 +276,8 @@ private fun UsageBreakdownList(
     items: List<AppUsageBreakdownItem>,
     totalDurationMillis: Long
 ) {
+    val maxDurationMillis = items.maxOfOrNull { it.durationMillis } ?: 0L
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -281,7 +294,10 @@ private fun UsageBreakdownList(
             items = items,
             key = { it.packageName }
         ) { item ->
-            AppUsageBreakdownRow(item = item)
+            AppUsageBreakdownRow(
+                item = item,
+                maxDurationMillis = maxDurationMillis
+            )
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
         }
     }
@@ -320,10 +336,12 @@ private fun TotalSummaryCard(
 
 @Composable
 private fun AppUsageBreakdownRow(
-    item: AppUsageBreakdownItem
+    item: AppUsageBreakdownItem,
+    maxDurationMillis: Long
 ) {
-    val clampedProportion = item.proportion.coerceIn(0f, 1f)
-    val percent = (clampedProportion * 100f).roundToInt()
+    val totalShare = item.proportion.coerceIn(0f, 1f)
+    val barProgress = calculateRelativeBarProgress(item.durationMillis, maxDurationMillis)
+    val percent = (totalShare * 100f).roundToInt()
     val durationText = formatUsageDurationMillis(item.durationMillis)
     val rowDescription = stringResource(
         R.string.usage_breakdown_row_content_description,
@@ -335,7 +353,7 @@ private fun AppUsageBreakdownRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
+            .clearAndSetSemantics {
                 contentDescription = rowDescription
             },
         verticalAlignment = Alignment.CenterVertically
@@ -376,12 +394,12 @@ private fun AppUsageBreakdownRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LinearProgressIndicator(
-                    progress = { clampedProportion },
+                    progress = { barProgress },
                     modifier = Modifier
                         .weight(1f)
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .clearAndSetSemantics {},
+                        .testTag(usageBarTestTag(item.packageName)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )

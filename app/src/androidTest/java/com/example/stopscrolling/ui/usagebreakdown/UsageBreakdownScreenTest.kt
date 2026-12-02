@@ -14,6 +14,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.onNodeWithTag
 
 @RunWith(AndroidJUnit4::class)
 class UsageBreakdownScreenTest {
@@ -207,5 +210,70 @@ class UsageBreakdownScreenTest {
             .performClick()
 
         assertEquals(1, backClicks)
+    }
+
+    @Test
+    fun populatedState_scalesProgressBarsRelativeToMostUsedApp() {
+        val items = listOf(
+            AppUsageBreakdownItem(
+                packageName = "com.google.android.youtube",
+                appName = "YouTube",
+                icon = null,
+                durationMillis = 80 * 60_000L,
+                proportion = 0.57f
+            ),
+            AppUsageBreakdownItem(
+                packageName = "com.instagram.android",
+                appName = "Instagram",
+                icon = null,
+                durationMillis = 40 * 60_000L,
+                proportion = 0.29f
+            ),
+            AppUsageBreakdownItem(
+                packageName = "com.spotify.music",
+                appName = "Spotify",
+                icon = null,
+                durationMillis = 20 * 60_000L,
+                proportion = 0.14f
+            )
+        )
+
+        composeRule.setContent {
+            StopScrollingTheme {
+                UsageBreakdownScreen(
+                    state = UsageBreakdownUiState(
+                        items = items,
+                        totalDurationMillis = 140 * 60_000L,
+                        isLoading = false,
+                        hasUsagePermission = true
+                    ),
+                    onBack = {},
+                    onOpenUsageSettings = {}
+                )
+            }
+        }
+
+        // Top app bar is full (100%) while percentage text stays share of total (57%).
+        composeRule
+            .onNodeWithTag(usageBarTestTag("com.google.android.youtube"), useUnmergedTree = true)
+            .assertRangeInfoEquals(ProgressBarRangeInfo(1.0f, 0f..1f))
+        composeRule
+            .onNodeWithText("57%", useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        // Remaining apps scale relative to the most-used app (40/80 = 0.5, 20/80 = 0.25).
+        composeRule
+            .onNodeWithTag(usageBarTestTag("com.instagram.android"), useUnmergedTree = true)
+            .assertRangeInfoEquals(ProgressBarRangeInfo(0.5f, 0f..1f))
+        composeRule
+            .onNodeWithText("29%", useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithTag(usageBarTestTag("com.spotify.music"), useUnmergedTree = true)
+            .assertRangeInfoEquals(ProgressBarRangeInfo(0.25f, 0f..1f))
+        composeRule
+            .onNodeWithText("14%", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 }

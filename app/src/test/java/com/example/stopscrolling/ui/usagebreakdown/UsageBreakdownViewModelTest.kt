@@ -190,5 +190,44 @@ class UsageBreakdownViewModelTest {
             assertTrue(state.hasUsagePermission)
             assertEquals(listOf(item), state.items)
         }
+
+    @Test
+    fun refreshBreakdown_calledTwiceRapidly_cancelsPreviousLoad() =
+        runTest(testDispatcher) {
+            var loadCount = 0
+            val item = AppUsageBreakdownItem(
+                packageName = "com.google.android.youtube",
+                appName = "YouTube",
+                icon = null,
+                durationMillis = 30 * 60_000L,
+                proportion = 1.0f
+            )
+            val viewModel = UsageBreakdownViewModel(
+                hasPermission = { true },
+                loadBreakdown = {
+                    loadCount++
+                    listOf(item)
+                },
+                ioDispatcher = testDispatcher
+            )
+
+            viewModel.refreshBreakdown()
+            viewModel.refreshBreakdown()
+            advanceUntilIdle()
+
+            assertEquals(1, loadCount)
+            assertEquals(listOf(item), viewModel.uiState.value.items)
+        }
+
+    @Test
+    fun calculateRelativeBarProgress_scalesAgainstMostUsedApp() {
+        val maxDuration = 80 * 60_000L
+
+        assertEquals(1.0f, calculateRelativeBarProgress(80 * 60_000L, maxDuration), 0.0001f)
+        assertEquals(0.5f, calculateRelativeBarProgress(40 * 60_000L, maxDuration), 0.0001f)
+        assertEquals(0.25f, calculateRelativeBarProgress(20 * 60_000L, maxDuration), 0.0001f)
+        assertEquals(0.0f, calculateRelativeBarProgress(0L, maxDuration), 0.0001f)
+        assertEquals(0.0f, calculateRelativeBarProgress(10_000L, 0L), 0.0001f)
+    }
 }
 

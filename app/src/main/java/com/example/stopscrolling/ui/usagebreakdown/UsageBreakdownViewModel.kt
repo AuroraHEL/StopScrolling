@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
 
 /** UI state for the per-app daily usage breakdown screen (US-28). */
 data class UsageBreakdownUiState(
@@ -39,9 +40,12 @@ class UsageBreakdownViewModel(
 
     private val _uiState = MutableStateFlow(UsageBreakdownUiState())
     val uiState: StateFlow<UsageBreakdownUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     /** Re-checks Usage Access permission and loads today's sorted per-app usage list. */
     fun refreshBreakdown() {
+        refreshJob?.cancel()
+
         if (!hasPermission()) {
             _uiState.update {
                 it.copy(
@@ -65,7 +69,7 @@ class UsageBreakdownViewModel(
             }
         }
 
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             try {
                 val breakdown = withContext(ioDispatcher) {
                     loadBreakdown()
