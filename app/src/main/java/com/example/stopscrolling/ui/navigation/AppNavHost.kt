@@ -40,6 +40,9 @@ import com.example.stopscrolling.ui.onboarding.CapabilitySelectionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import android.content.Context
+import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownScreen
+import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownViewModel
 
 object Routes {
     const val PERMISSION = "permission"
@@ -47,6 +50,8 @@ object Routes {
     const val DASHBOARD = "dashboard"
     const val NEW_GROUP = "new_group"
     const val EDIT_GROUP = "edit_group/{groupId}"
+
+    const val USAGE_BREAKDOWN = "usage_breakdown"
 
     fun editGroup(groupId: Int): String {
         return "edit_group/$groupId"
@@ -165,10 +170,12 @@ fun AppNavHost(
                 streakState = streakState,
 
                 onOpenUsageSettings = {
-                    try {
-                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                    } catch (_: ActivityNotFoundException) {
-                        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                    openUsageAccessSettings(context)
+                },
+
+                onDailyUsageCardClick = {
+                    navController.navigate(Routes.USAGE_BREAKDOWN) {
+                        launchSingleTop = true
                     }
                 },
 
@@ -190,6 +197,36 @@ fun AppNavHost(
 
                 onClearLimitUpdateError =
                     viewModel::clearLimitUpdateError
+            )
+        }
+
+        // ---------- Daily App Breakdown Screen (US-28) ----------
+
+        composable(Routes.USAGE_BREAKDOWN) {
+            val context = LocalContext.current
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            val breakdownViewModel: UsageBreakdownViewModel =
+                viewModel(factory = UsageBreakdownViewModel.Factory)
+
+            val breakdownState by
+            breakdownViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    breakdownViewModel.refreshBreakdown()
+                }
+            }
+
+            UsageBreakdownScreen(
+                state = breakdownState,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onOpenUsageSettings = {
+                    openUsageAccessSettings(context)
+                },
+                onRetry = breakdownViewModel::refreshBreakdown
             )
         }
 
@@ -320,5 +357,13 @@ fun AppNavHost(
                 )
             }
         }
+    }
+}
+
+private fun openUsageAccessSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 }

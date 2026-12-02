@@ -6,12 +6,13 @@ import com.example.stopscrolling.data.repository.AppGroupRepository
 import com.example.stopscrolling.data.repository.AppGroupRepositoryImpl
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepository
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepositoryImpl
+import com.example.stopscrolling.data.repository.DailyUsageRepository
 import com.example.stopscrolling.data.repository.InstalledAppsRepository
+import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
 import com.example.stopscrolling.data.repository.RoomTimeExtensionRepository
 import com.example.stopscrolling.data.repository.TimeExtensionRepository
 import com.example.stopscrolling.notification.NotificationChannels
-import com.example.stopscrolling.data.repository.DailyUsageRepository
-import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
+import com.example.stopscrolling.usage.AppUsageBreakdownProvider
 import com.example.stopscrolling.usage.DailyUsageArchiver
 import com.example.stopscrolling.usage.DailyUsageProvider
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,10 @@ class StopScrollingApp : Application() {
 
     val dailyUsageProvider: DailyUsageProvider by lazy {
         DailyUsageProvider(this)
+    }
+
+    val appUsageBreakdownProvider: AppUsageBreakdownProvider by lazy {
+        AppUsageBreakdownProvider(this, dailyUsageProvider)
     }
 
     val dailyUsageArchiver: DailyUsageArchiver by lazy {

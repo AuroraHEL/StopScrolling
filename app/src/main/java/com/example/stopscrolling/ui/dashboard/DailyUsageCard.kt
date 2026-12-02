@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.stopscrolling.R
 import com.example.stopscrolling.ui.overlay.formatDuration
 import com.example.stopscrolling.ui.theme.StopScrollingTheme
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 /**
  * Dashboard card displaying today's total phone usage (US-27),
@@ -85,27 +86,43 @@ fun DailyUsageCard(
                 modifier = modifier.fillMaxWidth(),
                 colors = cardColors
             ) {
-                DailyUsageCardContent(state = state)
+                DailyUsageCardContent(state = state, showBreakdownHint = true)
             }
         } else {
             Card(
                 modifier = modifier.fillMaxWidth(),
                 colors = cardColors
             ) {
-                DailyUsageCardContent(state = state)
+                DailyUsageCardContent(state = state, showBreakdownHint = false)
             }
         }
     }
 }
 
 @Composable
-private fun DailyUsageCardContent(state: DailyUsageUiState) {
+private fun DailyUsageCardContent(
+    state: DailyUsageUiState,
+    showBreakdownHint: Boolean
+) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.daily_usage_card_title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() }
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.daily_usage_card_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+            )
+            if (showBreakdownHint) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null
+                )
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Text(
             text = if (state.isLoading) {
@@ -117,7 +134,13 @@ private fun DailyUsageCardContent(state: DailyUsageUiState) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringResource(R.string.daily_usage_card_subtitle),
+            text = stringResource(
+                if (showBreakdownHint) {
+                    R.string.daily_usage_card_subtitle_clickable
+                } else {
+                    R.string.daily_usage_card_subtitle
+                }
+            ),
             style = MaterialTheme.typography.bodySmall
         )
     }
