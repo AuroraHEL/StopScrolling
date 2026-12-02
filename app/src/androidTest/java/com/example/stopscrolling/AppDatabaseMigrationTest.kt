@@ -15,11 +15,11 @@ import org.junit.runner.RunWith
 class AppDatabaseMigrationTest {
 
     @Test
-    fun migrate1To5_preservesExistingData() {
+    fun migrate1To6_preservesExistingData() {
         val context = InstrumentationRegistry
             .getInstrumentation().targetContext
 
-        val databaseName = "migration-test-1-5.db"
+        val databaseName = "migration-test-1-6.db"
 
         context.deleteDatabase(databaseName)
 
@@ -77,12 +77,13 @@ class AppDatabaseMigrationTest {
                 AppDatabase.MIGRATION_1_2,
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6
             )
             .build()
 
         try {
-            assertEquals(5, db.openHelper.readableDatabase.version)
+            assertEquals(6, db.openHelper.readableDatabase.version)
 
             // Check existing AppGroup
             db.openHelper.readableDatabase.query(
@@ -135,11 +136,11 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun migrate3To5_preservesExistingData() {
+    fun migrate3To6_preservesExistingData() {
         val context = InstrumentationRegistry
             .getInstrumentation().targetContext
 
-        val databaseName = "migration-test-3-5.db"
+        val databaseName = "migration-test-3-6.db"
 
         context.deleteDatabase(databaseName)
 
@@ -221,12 +222,13 @@ class AppDatabaseMigrationTest {
         )
             .addMigrations(
                 AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6
             )
             .build()
 
         try {
-            assertEquals(5, db.openHelper.readableDatabase.version)
+            assertEquals(6, db.openHelper.readableDatabase.version)
 
             // Check existing group and new columns
             db.openHelper.readableDatabase.query(
@@ -332,11 +334,11 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun migrate4To5_preservesExistingData() {
+    fun migrate4To6_preservesExistingData() {
         val context = InstrumentationRegistry
             .getInstrumentation().targetContext
 
-        val databaseName = "migration-test-4-5.db"
+        val databaseName = "migration-test-4-6.db"
 
         context.deleteDatabase(databaseName)
 
@@ -456,19 +458,20 @@ class AppDatabaseMigrationTest {
             oldDb.close()
         }
 
-        // Apply only Migration 4 to 5
+        // Apply Migration 4 to 5, then 5 to 6
         val db = Room.databaseBuilder(
             context,
             AppDatabase::class.java,
             databaseName
         )
             .addMigrations(
-                AppDatabase.MIGRATION_4_5
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6
             )
             .build()
 
         try {
-            assertEquals(5, db.openHelper.readableDatabase.version)
+            assertEquals(6, db.openHelper.readableDatabase.version)
 
             // Verify existing group and pending limits
             db.openHelper.readableDatabase.query(
@@ -531,14 +534,15 @@ class AppDatabaseMigrationTest {
                 assertFalse(cursor.moveToNext())
             }
 
-            // Verify existing daily usage
+            // Verify existing daily usage (US-31: old days have no regulated total)
             db.openHelper.readableDatabase.query(
-                "SELECT dayStartMillis, totalMillis FROM daily_usage"
+                "SELECT dayStartMillis, totalMillis, regulatedMillis FROM daily_usage"
             ).use { cursor ->
                 assertTrue(cursor.moveToFirst())
 
                 assertEquals(1700000000000L, cursor.getLong(0))
                 assertEquals(5400000L, cursor.getLong(1))
+                assertTrue(cursor.isNull(2))
 
                 assertFalse(cursor.moveToNext())
             }
@@ -592,6 +596,183 @@ class AppDatabaseMigrationTest {
                 assertFalse(cursor.moveToNext())
             }
 
+        } finally {
+            db.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun migrate5To6_keepsDailyUsageAndAddsEmptyRegulatedColumn() {
+        val context = InstrumentationRegistry
+            .getInstrumentation().targetContext
+
+        val databaseName = "migration-test-5-6.db"
+
+        context.deleteDatabase(databaseName)
+
+        val oldDb = context.openOrCreateDatabase(
+            databaseName,
+            Context.MODE_PRIVATE,
+            null
+        )
+
+        try {
+            // Create Version 5 schema
+            oldDb.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS app_groups (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    name TEXT NOT NULL,
+                    timeLimit INTEGER NOT NULL DEFAULT 0,
+                    limitType TEXT NOT NULL DEFAULT 'HARD',
+                    pendingTimeLimit INTEGER,
+                    pendingLimitType TEXT,
+                    pendingFrom INTEGER,
+                    weeklyLimit INTEGER NOT NULL DEFAULT 0,
+                    pendingWeeklyLimit INTEGER
+                )
+                """.trimIndent()
+            )
+
+            oldDb.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS group_apps (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    groupId INTEGER NOT NULL,
+                    packageName TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+
+            oldDb.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS time_extensions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    groupId INTEGER NOT NULL,
+                    dayStartMillis INTEGER NOT NULL,
+                    grantedMinutes INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+
+            oldDb.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS daily_usage (
+                    dayStartMillis INTEGER NOT NULL,
+                    totalMillis INTEGER NOT NULL,
+                    PRIMARY KEY(dayStartMillis)
+                )
+                """.trimIndent()
+            )
+
+            oldDb.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS pending_group_changes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    groupId INTEGER NOT NULL,
+                    changeType TEXT NOT NULL,
+                    packageName TEXT,
+                    executeAtMillis INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+
+            oldDb.execSQL(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS
+                index_pending_group_changes_groupId_packageName
+                ON pending_group_changes (groupId, packageName)
+                """.trimIndent()
+            )
+
+            oldDb.execSQL(
+                """
+                INSERT INTO app_groups (id, name, timeLimit, limitType)
+                VALUES (1, 'Social Media', 60, 'HARD')
+                """.trimIndent()
+            )
+
+            // Two finished days archived before US-31
+            oldDb.execSQL(
+                """
+                INSERT INTO daily_usage (dayStartMillis, totalMillis)
+                VALUES (1700000000000, 5400000)
+                """.trimIndent()
+            )
+            oldDb.execSQL(
+                """
+                INSERT INTO daily_usage (dayStartMillis, totalMillis)
+                VALUES (1700086400000, 600000)
+                """.trimIndent()
+            )
+
+            oldDb.version = 5
+        } finally {
+            oldDb.close()
+        }
+
+        // Apply only Migration 5 to 6
+        val db = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            databaseName
+        )
+            .addMigrations(AppDatabase.MIGRATION_5_6)
+            .build()
+
+        try {
+            assertEquals(6, db.openHelper.readableDatabase.version)
+
+            // Old days are kept, and their regulated total is NULL ("unknown")
+            db.openHelper.readableDatabase.query(
+                """
+                SELECT dayStartMillis, totalMillis, regulatedMillis
+                FROM daily_usage
+                ORDER BY dayStartMillis
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1700000000000L, cursor.getLong(0))
+                assertEquals(5400000L, cursor.getLong(1))
+                assertTrue(cursor.isNull(2))
+
+                assertTrue(cursor.moveToNext())
+                assertEquals(1700086400000L, cursor.getLong(0))
+                assertEquals(600000L, cursor.getLong(1))
+                assertTrue(cursor.isNull(2))
+
+                assertFalse(cursor.moveToNext())
+            }
+
+            // The other tables are not touched
+            db.openHelper.readableDatabase.query(
+                "SELECT name, timeLimit FROM app_groups"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Social Media", cursor.getString(0))
+                assertEquals(60, cursor.getInt(1))
+                assertFalse(cursor.moveToNext())
+            }
+
+            // A new day can store its regulated total (also 0 minutes, which is not NULL)
+            db.openHelper.writableDatabase.execSQL(
+                """
+                INSERT INTO daily_usage (dayStartMillis, totalMillis, regulatedMillis)
+                VALUES (1700172800000, 3600000, 0)
+                """.trimIndent()
+            )
+
+            db.openHelper.readableDatabase.query(
+                """
+                SELECT regulatedMillis FROM daily_usage
+                WHERE dayStartMillis = 1700172800000
+                """.trimIndent()
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertFalse(cursor.isNull(0))
+                assertEquals(0L, cursor.getLong(0))
+            }
         } finally {
             db.close()
             context.deleteDatabase(databaseName)
