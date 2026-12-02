@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -67,6 +68,9 @@ fun DashboardScreen(
     onOpenUsageSettings: () -> Unit = {},
     onDailyUsageCardClick: (() -> Unit)? = null,
 
+    // US-29: Open the statistics screen (weekly and monthly charts). No button if null.
+    onStatisticsClick: (() -> Unit)? = null,
+
     // US-09: Pending deletions from the database.
     pendingChanges: List<PendingGroupChange> = emptyList(),
 
@@ -107,6 +111,20 @@ fun DashboardScreen(
             )
 
             Spacer(Modifier.height(16.dp))
+
+            // US-29: Link to the weekly and monthly charts.
+            if (onStatisticsClick != null) {
+                OutlinedButton(
+                    onClick = onStatisticsClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.statistics_open_button))
+                }
+
+                Spacer(Modifier.height(16.dp))
+            }
 
             Button(
                 onClick = onNewGroupClick,

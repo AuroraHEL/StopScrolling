@@ -17,4 +17,13 @@
     <string name="monthly_chart_bar_description_current_no_data">Week %1$d (current week), %2$s, no data</string>
     <string name="monthly_chart_legend_current">Current week</string>
     <string name="monthly_chart_partial_weeks_note">The first and last weeks of a month can be shorter: they only count the days of this month.</string>
+
+    <!-- Statistics screen (US-29) -->
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_open_button">View weekly and monthly statistics</string>
+    <string name="statistics_period_week">Week</string>
+    <string name="statistics_period_month">Month</string>
+    <string name="statistics_loading">Loading statistics&#8230;</string>
+    <string name="statistics_error">Could not load your statistics. Please try again.</string>
+    <string name="statistics_retry">Retry</string>
 </resources>
