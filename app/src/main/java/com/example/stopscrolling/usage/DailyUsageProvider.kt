@@ -80,4 +80,24 @@ class DailyUsageProvider(
         val rawUsage = UsageCalculator.sumForegroundTime(events, startMillis, endMillis)
         return DailyUsageAggregator.computeTotalUsageMillis(rawUsage, getExcludedPackages())
     }
+
+    /**
+     * Returns the usage time (in milliseconds) of the [regulatedPackages] only (the apps that
+     * are in a group) between [startMillis] and [endMillis]. Used by US-31 to archive the
+     * regulated total of a finished day, which decides if the day counts for the streak.
+     */
+    fun getRegulatedUsageMillisForRange(
+        startMillis: Long,
+        endMillis: Long,
+        regulatedPackages: Set<String>
+    ): Long {
+        if (endMillis <= startMillis || regulatedPackages.isEmpty()) return 0L
+        val events = usageTracker.readForegroundEvents(startMillis - LOOKBACK_MILLIS, endMillis)
+        val rawUsage = UsageCalculator.sumForegroundTime(events, startMillis, endMillis)
+        return DailyUsageAggregator.computeRegulatedUsageMillis(
+            usagePerPackage = rawUsage,
+            regulatedPackages = regulatedPackages,
+            excludedPackages = getExcludedPackages()
+        )
+    }
 }

@@ -14,6 +14,7 @@ import com.example.stopscrolling.data.repository.DailyUsageRepository
 import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
 import com.example.stopscrolling.usage.DailyUsageArchiver
 import com.example.stopscrolling.usage.DailyUsageProvider
+import kotlinx.coroutines.flow.first
 
 class StopScrollingApp : Application() {
 
@@ -47,6 +48,23 @@ class StopScrollingApp : Application() {
             hasPermission = { hasUsageStatsPermission(this) },
             computeRangeTotalMillis = { startMillis, endMillis ->
                 dailyUsageProvider.getTotalUsageMillisForRange(startMillis, endMillis)
+            },
+            // US-31: usage of the apps that are in a group.
+            // No group yet means "unknown" (null), which is not the same as 0 minutes.
+            computeRangeRegulatedMillis = { startMillis, endMillis ->
+                val regulatedPackages = appGroupRepository.observeGroups().first()
+                    .flatMap { item -> item.apps.map { it.packageName } }
+                    .toSet()
+
+                if (regulatedPackages.isEmpty()) {
+                    null
+                } else {
+                    dailyUsageProvider.getRegulatedUsageMillisForRange(
+                        startMillis,
+                        endMillis,
+                        regulatedPackages
+                    )
+                }
             }
         )
     }
