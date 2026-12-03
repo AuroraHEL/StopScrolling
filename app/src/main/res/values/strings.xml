@@ -199,4 +199,23 @@
     <string name="weekday_full_fri">Friday</string>
     <string name="weekday_full_sat">Saturday</string>
     <string name="weekday_full_sun">Sunday</string>
+
+
+    <!-- Walking challenge screen (US-20) -->
+    <string name="walking_challenge_title">Walk to unlock more time</string>
+    <string name="walking_challenge_subtitle">Walk %1$d steps with your phone to unlock 15 extra minutes.</string>
+    <string name="walking_challenge_steps_progress">%1$d / %2$d steps</string>
+    <string name="walking_challenge_progress_description">%1$d of %2$d steps, %3$d percent complete</string>
+    <string name="walking_challenge_keep_walking">Keep walking with your phone to count steps.</string>
+    <string name="walking_challenge_cancel">Cancel</string>
+    <string name="walking_challenge_completed_title">Goal reached!</string>
+    <string name="walking_challenge_completed_subtitle">Unlocking 15 extra minutes&#8230;</string>
+    <string name="walking_challenge_sensor_unavailable_title">Step counter unavailable</string>
+    <string name="walking_challenge_sensor_unavailable_message">This device does not have a step counter sensor or could not start counting steps. Go back to choose another challenge.</string>
+    <string name="walking_challenge_back_to_choices">Back to challenge choices</string>
+
+    <plurals name="walking_challenge_steps_remaining">
+        <item quantity="one">%1$d step left</item>
+        <item quantity="other">%1$d steps left</item>
+    </plurals>
 </resources>
