@@ -6,14 +6,16 @@ import com.example.stopscrolling.data.repository.AppGroupRepository
 import com.example.stopscrolling.data.repository.AppGroupRepositoryImpl
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepository
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepositoryImpl
+import com.example.stopscrolling.data.repository.DailyUsageRepository
 import com.example.stopscrolling.data.repository.InstalledAppsRepository
+import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
 import com.example.stopscrolling.data.repository.RoomTimeExtensionRepository
 import com.example.stopscrolling.data.repository.TimeExtensionRepository
 import com.example.stopscrolling.notification.NotificationChannels
-import com.example.stopscrolling.data.repository.DailyUsageRepository
-import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
+import com.example.stopscrolling.usage.AppUsageBreakdownProvider
 import com.example.stopscrolling.usage.DailyUsageArchiver
 import com.example.stopscrolling.usage.DailyUsageProvider
+import kotlinx.coroutines.flow.first
 
 class StopScrollingApp : Application() {
 
@@ -41,12 +43,33 @@ class StopScrollingApp : Application() {
         DailyUsageProvider(this)
     }
 
+    val appUsageBreakdownProvider: AppUsageBreakdownProvider by lazy {
+        AppUsageBreakdownProvider(this, dailyUsageProvider)
+    }
+
     val dailyUsageArchiver: DailyUsageArchiver by lazy {
         DailyUsageArchiver(
             repository = dailyUsageRepository,
             hasPermission = { hasUsageStatsPermission(this) },
             computeRangeTotalMillis = { startMillis, endMillis ->
                 dailyUsageProvider.getTotalUsageMillisForRange(startMillis, endMillis)
+            },
+            // US-31: usage of the apps that are in a group.
+            // No group yet means "unknown" (null), which is not the same as 0 minutes.
+            computeRangeRegulatedMillis = { startMillis, endMillis ->
+                val regulatedPackages = appGroupRepository.observeGroups().first()
+                    .flatMap { item -> item.apps.map { it.packageName } }
+                    .toSet()
+
+                if (regulatedPackages.isEmpty()) {
+                    null
+                } else {
+                    dailyUsageProvider.getRegulatedUsageMillisForRange(
+                        startMillis,
+                        endMillis,
+                        regulatedPackages
+                    )
+                }
             }
         )
     }

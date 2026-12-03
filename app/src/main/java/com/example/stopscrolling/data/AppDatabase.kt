@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DailyUsage::class,
         PendingGroupChange::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(LimitTypeConverter::class)
@@ -115,6 +115,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // US-31: usage of the regulated apps for each finished day (daily streak).
+        // The column can be NULL, so old days are kept and are "unknown" for the streak.
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE daily_usage ADD COLUMN regulatedMillis INTEGER")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -126,7 +134,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_1_2,
                         MIGRATION_2_3,
                         MIGRATION_3_4,
-                        MIGRATION_4_5
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
                     )
                     .build()
                     .also { instance = it }

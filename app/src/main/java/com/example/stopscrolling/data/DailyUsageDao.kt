@@ -16,4 +16,17 @@ interface DailyUsageDao {
 
     @Query("SELECT * FROM daily_usage ORDER BY dayStartMillis DESC")
     suspend fun getAll(): List<DailyUsage>
+
+    // US-29: Archived days within [startMillis, endMillis), ordered chronologically
+    @Query(
+        """
+        SELECT * FROM daily_usage
+        WHERE dayStartMillis >= :startMillis AND dayStartMillis < :endMillis
+        ORDER BY dayStartMillis ASC
+        """
+    )
+    suspend fun getUsageInRange(
+        startMillis: Long,
+        endMillis: Long
+    ): List<DailyUsage>
 }

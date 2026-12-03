@@ -31,6 +31,7 @@ import com.example.stopscrolling.data.InstalledApp
 import com.example.stopscrolling.ui.dashboard.DailyUsageViewModel
 import com.example.stopscrolling.ui.dashboard.DashboardScreen
 import com.example.stopscrolling.ui.dashboard.DashboardViewModel
+import com.example.stopscrolling.ui.dashboard.StreakViewModel
 import com.example.stopscrolling.ui.editgroup.EditGroupScreen
 import com.example.stopscrolling.ui.newgroup.NewGroupScreen
 import com.example.stopscrolling.ui.newgroup.NewGroupViewModel
@@ -41,6 +42,11 @@ import com.example.stopscrolling.ui.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import android.content.Context
+import com.example.stopscrolling.ui.statistics.StatisticsScreen
+import com.example.stopscrolling.ui.statistics.StatisticsViewModel
+import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownScreen
+import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownViewModel
 
 object Routes {
     const val PERMISSION = "permission"
@@ -49,6 +55,10 @@ object Routes {
     const val SETTINGS = "settings"
     const val NEW_GROUP = "new_group"
     const val EDIT_GROUP = "edit_group/{groupId}"
+
+    const val USAGE_BREAKDOWN = "usage_breakdown"
+
+    const val STATISTICS = "statistics"
 
     fun editGroup(groupId: Int): String {
         return "edit_group/$groupId"
@@ -135,6 +145,22 @@ fun AppNavHost(
             val dailyUsageState by
             dailyUsageViewModel.uiState.collectAsStateWithLifecycle()
 
+            // US-31: daily streak
+            val streakViewModel: StreakViewModel =
+                viewModel(factory = StreakViewModel.Factory)
+
+            val streakState by
+            streakViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (true) {
+                        streakViewModel.refreshStreak()
+                        delay(StreakViewModel.REFRESH_INTERVAL_MILLIS)
+                    }
+                }
+            }
+
             LaunchedEffect(lifecycleOwner) {
                 lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
@@ -148,12 +174,21 @@ fun AppNavHost(
                 groups = groups,
                 pendingChanges = pendingChanges,
                 dailyUsageState = dailyUsageState,
+                streakState = streakState,
 
                 onOpenUsageSettings = {
-                    try {
-                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                    } catch (_: ActivityNotFoundException) {
-                        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                    openUsageAccessSettings(context)
+                },
+
+                onDailyUsageCardClick = {
+                    navController.navigate(Routes.USAGE_BREAKDOWN) {
+                        launchSingleTop = true
+                    }
+                },
+
+                onStatisticsClick = {
+                    navController.navigate(Routes.STATISTICS) {
+                        launchSingleTop = true
                     }
                 },
 
@@ -194,6 +229,60 @@ fun AppNavHost(
                 onBack = {
                     navController.popBackStack()
                 }
+        // ---------- Daily App Breakdown Screen (US-28) ----------
+
+        composable(Routes.USAGE_BREAKDOWN) {
+            val context = LocalContext.current
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            val breakdownViewModel: UsageBreakdownViewModel =
+                viewModel(factory = UsageBreakdownViewModel.Factory)
+
+            val breakdownState by
+            breakdownViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    breakdownViewModel.refreshBreakdown()
+                }
+            }
+
+            UsageBreakdownScreen(
+                state = breakdownState,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onOpenUsageSettings = {
+                    openUsageAccessSettings(context)
+                },
+                onRetry = breakdownViewModel::refreshBreakdown
+            )
+        }
+
+        // ---------- Statistics Screen (US-29) ----------
+
+        composable(Routes.STATISTICS) {
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            val statisticsViewModel: StatisticsViewModel =
+                viewModel(factory = StatisticsViewModel.Factory)
+
+            val statisticsState by
+            statisticsViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    statisticsViewModel.refresh()
+                }
+            }
+
+            StatisticsScreen(
+                state = statisticsState,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onSelectPeriod = statisticsViewModel::selectPeriod,
+                onRetry = statisticsViewModel::refresh
             )
         }
 
@@ -324,5 +413,13 @@ fun AppNavHost(
                 )
             }
         }
+    }
+}
+
+private fun openUsageAccessSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 }

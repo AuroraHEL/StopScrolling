@@ -100,6 +100,7 @@
     <!-- Daily usage card (US-27) -->
     <string name="daily_usage_card_title">Today\'s Screen Time</string>
     <string name="daily_usage_card_subtitle">Total phone usage today</string>
+    <string name="daily_usage_card_subtitle_clickable">Total phone usage today • Tap for breakdown</string>
     <string name="daily_usage_loading">Loading&#8230;</string>
     <string name="daily_usage_permission_missing">Usage Access permission was revoked. Re-enable it in Settings to view your daily screen time.</string>
     <string name="daily_usage_open_settings">Open Settings</string>
@@ -134,4 +135,57 @@
     <string name="challenge_none_title">No challenge available</string>
     <string name="challenge_none_message">None of your enabled challenges can be used right now. You can change them in Settings.</string>
 
+    <!-- Per-app usage breakdown screen (US-28) -->
+    <string name="usage_breakdown_title">Daily App Breakdown</string>
+    <string name="usage_breakdown_total_label">Total Today</string>
+    <string name="usage_breakdown_loading">Loading app usage&#8230;</string>
+    <string name="usage_breakdown_empty_title">No app usage recorded today</string>
+    <string name="usage_breakdown_empty_subtitle">Once you use apps on your phone today, their screen time breakdown will appear here.</string>
+    <string name="usage_breakdown_permission_missing">Usage Access permission was revoked. Re-enable it in Settings to view your daily app breakdown.</string>
+    <string name="usage_breakdown_open_settings">Open Settings</string>
+    <string name="usage_breakdown_error">Could not load app usage. Please try again.</string>
+    <string name="usage_breakdown_retry">Retry</string>
+    <string name="usage_breakdown_row_content_description">%1$s, %2$s, %3$d percent of today\'s screen time</string>
+    <string name="usage_breakdown_percentage">%1$d%%</string>
+    <string name="duration_less_than_minute">&lt; 1 min</string>
+
+    <!-- Weekly bar chart (US-29) -->
+    <string name="weekly_chart_title">This Week</string>
+    <string name="weekly_chart_summary_visible">%1$s total (%2$s)</string>
+    <string name="weekly_chart_summary_description">Weekly screen time total: %1$s across %2$s.</string>
+    <string name="weekly_chart_no_data_title">No screen time data for this week yet</string>
+    <string name="weekly_chart_no_data_subtitle">Finished days are archived at midnight, and today\'s usage appears here once tracking starts.</string>
+    <string name="weekly_chart_no_data_short">-</string>
+    <string name="weekly_chart_legend_today">Today (live)</string>
+    <string name="weekly_chart_legend_recorded">Recorded</string>
+    <string name="weekly_chart_legend_no_data">- No data</string>
+    <string name="weekly_chart_bar_description_value">%1$s, %2$s</string>
+    <string name="weekly_chart_bar_description_today">%1$s (today, live), %2$s</string>
+    <string name="weekly_chart_bar_description_no_data">%1$s, no data</string>
+    <string name="weekly_chart_bar_description_today_no_data">%1$s (today), no data</string>
+    <string name="weekly_chart_duration_minutes_short">%1$dm</string>
+    <string name="weekly_chart_duration_hours_short">%1$dh</string>
+    <string name="weekly_chart_duration_hours_minutes_short">%1$dh %2$dm</string>
+    <string name="weekly_chart_duration_less_than_minute_short">&lt;1m</string>
+
+    <plurals name="weekly_chart_recorded_days">
+        <item quantity="one">%d day recorded</item>
+        <item quantity="other">%d days recorded</item>
+    </plurals>
+
+    <string name="weekday_short_mon">Mon</string>
+    <string name="weekday_short_tue">Tue</string>
+    <string name="weekday_short_wed">Wed</string>
+    <string name="weekday_short_thu">Thu</string>
+    <string name="weekday_short_fri">Fri</string>
+    <string name="weekday_short_sat">Sat</string>
+    <string name="weekday_short_sun">Sun</string>
+
+    <string name="weekday_full_mon">Monday</string>
+    <string name="weekday_full_tue">Tuesday</string>
+    <string name="weekday_full_wed">Wednesday</string>
+    <string name="weekday_full_thu">Thursday</string>
+    <string name="weekday_full_fri">Friday</string>
+    <string name="weekday_full_sat">Saturday</string>
+    <string name="weekday_full_sun">Sunday</string>
 </resources>
