@@ -164,4 +164,57 @@ class WalkingChallengeViewModelTest {
             _state.value = newState
         }
     }
+
+    @Test
+    fun toUiState_mapsAllStepCounterStatesAccurately() {
+        val idle = StepCounterState.Idle.toUiState(defaultTargetSteps = 100)
+        assertEquals(0, idle.stepsTaken)
+        assertEquals(100, idle.targetSteps)
+        assertEquals(0f, idle.progress, 0.0001f)
+        assertFalse(idle.isTracking)
+        assertFalse(idle.isCompleted)
+        assertFalse(idle.isSensorUnavailable)
+
+        val tracking = StepCounterState.Tracking(stepsTaken = 30, targetSteps = 100).toUiState()
+        assertEquals(30, tracking.stepsTaken)
+        assertEquals(70, tracking.remainingSteps)
+        assertEquals(30, tracking.progressPercent)
+        assertTrue(tracking.isTracking)
+        assertFalse(tracking.isCompleted)
+        assertFalse(tracking.isSensorUnavailable)
+
+        val completed = StepCounterState.Completed(targetSteps = 100).toUiState()
+        assertEquals(100, completed.stepsTaken)
+        assertEquals(0, completed.remainingSteps)
+        assertEquals(100, completed.progressPercent)
+        assertFalse(completed.isTracking)
+        assertTrue(completed.isCompleted)
+        assertFalse(completed.isSensorUnavailable)
+
+        val unavailable = StepCounterState.SensorUnavailable.toUiState(defaultTargetSteps = 100)
+        assertEquals(0, unavailable.stepsTaken)
+        assertEquals(100, unavailable.targetSteps)
+        assertFalse(unavailable.isTracking)
+        assertFalse(unavailable.isCompleted)
+        assertTrue(unavailable.isSensorUnavailable)
+    }
+
+    @Test
+    fun uiStateComputedProperties_clampRemainingStepsAndProgressPercent() {
+        val overTarget = WalkingChallengeUiState(
+            stepsTaken = 120,
+            targetSteps = 100,
+            progress = 1.5f
+        )
+        assertEquals(0, overTarget.remainingSteps)
+        assertEquals(100, overTarget.progressPercent)
+
+        val negativeProgress = WalkingChallengeUiState(
+            stepsTaken = 0,
+            targetSteps = 100,
+            progress = -0.25f
+        )
+        assertEquals(100, negativeProgress.remainingSteps)
+        assertEquals(0, negativeProgress.progressPercent)
+    }
 }

@@ -178,8 +178,8 @@
     <!-- Walking challenge screen (US-20) -->
     <string name="walking_challenge_title">Walk to unlock more time</string>
     <string name="walking_challenge_subtitle">Walk %1$d steps with your phone to unlock 15 extra minutes.</string>
-    <string name="walking_challenge_steps_progress">%1$d / \%2$d steps</string>
-    <string name="walking_challenge_progress_description">%1$d of %2$d steps, \%3$d percent complete</string>
+    <string name="walking_challenge_steps_progress">%1$d / %2$d steps</string>
+    <string name="walking_challenge_progress_description">%1$d of %2$d steps, %3$d percent complete</string>
     <string name="walking_challenge_keep_walking">Keep walking with your phone to count steps.</string>
     <string name="walking_challenge_cancel">Cancel</string>
     <string name="walking_challenge_completed_title">Goal reached!</string>

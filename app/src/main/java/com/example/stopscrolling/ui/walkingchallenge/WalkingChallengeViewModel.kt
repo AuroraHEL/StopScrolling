@@ -1,10 +1,17 @@
 package com.example.stopscrolling.ui.walkingchallenge
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.stopscrolling.StopScrollingApp
+import com.example.stopscrolling.pedometer.AndroidStepCounterListener
 import com.example.stopscrolling.pedometer.StepCounterSource
 import com.example.stopscrolling.pedometer.StepCounterState
 import com.example.stopscrolling.pedometer.WalkingChallengeConfig
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,9 +29,11 @@ data class WalkingChallengeUiState(
     val isCompleted: Boolean = false,
     val isSensorUnavailable: Boolean = false
 ) {
+    /** Number of steps left before the target is reached, never negative. */
     val remainingSteps: Int
         get() = (targetSteps - stepsTaken).coerceAtLeast(0)
 
+    /** Completion percentage (0 to 100) for screen readers. */
     val progressPercent: Int
         get() = (progress.coerceIn(0f, 1f) * 100f).roundToInt()
 }
@@ -32,8 +41,9 @@ data class WalkingChallengeUiState(
 /**
  * Coordinates the step counter listener with [WalkingChallengeScreen] (US-20).
  *
- * Ensures the hardware sensor is always stopped on cancel or disposal and tracks a
- * one-shot completion guard so a completed challenge grants its extension only once.
+ * Manages both the hardware sensor and the state-collection coroutine inside
+ * [startChallenge] / [cancelChallenge], so nothing leaks when hosted inside a
+ * WindowManager overlay where [onCleared] is not invoked.
  */
 class WalkingChallengeViewModel(
     private val stepCounterSource: StepCounterSource,
@@ -45,28 +55,35 @@ class WalkingChallengeViewModel(
     )
     val uiState: StateFlow<WalkingChallengeUiState> = _uiState.asStateFlow()
 
+    private var collectJob: Job? = null
     private var completionConsumed: Boolean = false
 
-    init {
-        viewModelScope.launch {
+    /** Starts a fresh walking challenge session and resets the one-shot completion guard. */
+    fun startChallenge() {
+        collectJob?.cancel()
+        completionConsumed = false
+        stepCounterSource.start(targetSteps)
+        _uiState.value = stepCounterSource.state.value.toUiState(targetSteps)
+        collectJob = viewModelScope.launch {
             stepCounterSource.state.collect { sensorState ->
                 _uiState.value = sensorState.toUiState(targetSteps)
             }
         }
     }
 
-    fun startChallenge() {
-        completionConsumed = false
-        stepCounterSource.start(targetSteps)
-        _uiState.value = stepCounterSource.state.value.toUiState(targetSteps)
-    }
-
+    /** Stops the hardware step counter sensor, cancels state collection, and resets state. */
     fun cancelChallenge() {
+        collectJob?.cancel()
+        collectJob = null
         completionConsumed = false
         stepCounterSource.stop()
         _uiState.value = stepCounterSource.state.value.toUiState(targetSteps)
     }
 
+    /**
+     * Returns true at most once per completed session so callers only grant the +15 min
+     * extension a single time even across recompositions.
+     */
     fun consumeCompletionIfNeeded(): Boolean {
         if (!_uiState.value.isCompleted || completionConsumed) {
             return false
@@ -76,8 +93,21 @@ class WalkingChallengeViewModel(
     }
 
     override fun onCleared() {
+        collectJob?.cancel()
+        collectJob = null
         stepCounterSource.stop()
         super.onCleared()
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as StopScrollingApp
+                WalkingChallengeViewModel(
+                    stepCounterSource = AndroidStepCounterListener(app)
+                )
+            }
+        }
     }
 }
 
