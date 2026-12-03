@@ -40,6 +40,21 @@ object DailyUsageAggregator {
     }
 
     /**
+     * US-31: sums the foreground usage time (in milliseconds) of the regulated apps only,
+     * that is the apps that are in a group. Excluded packages are ignored as in the total.
+     */
+    fun computeRegulatedUsageMillis(
+        usagePerPackage: Map<String, Long>,
+        regulatedPackages: Set<String>,
+        excludedPackages: Set<String>
+    ): Long {
+        return filterExcludedPackages(usagePerPackage, excludedPackages)
+            .filterKeys { it in regulatedPackages }
+            .values
+            .sum()
+    }
+
+    /**
      * Filters out excluded and non-positive entries, computes each app's proportion
      * of total daily screen time, and returns entries sorted by duration descending.
      */

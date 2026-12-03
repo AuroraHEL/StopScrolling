@@ -64,6 +64,8 @@ fun DashboardScreen(
     groups: List<GroupWithApps>,
     onNewGroupClick: () -> Unit,
     dailyUsageState: DailyUsageUiState = DailyUsageUiState(isLoading = false),
+    // US-31: daily streak shown under the daily screen-time card
+    streakState: StreakUiState = StreakUiState(isLoading = false),
     onOpenUsageSettings: () -> Unit = {},
     onDailyUsageCardClick: (() -> Unit)? = null,
 
@@ -104,6 +106,14 @@ fun DashboardScreen(
                 state = dailyUsageState,
                 onOpenUsageSettings = onOpenUsageSettings,
                 onClick = onDailyUsageCardClick
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            // US-31: daily streak
+            StreakCard(
+                state = streakState,
+                hasGroups = groups.isNotEmpty()
             )
 
             Spacer(Modifier.height(16.dp))
