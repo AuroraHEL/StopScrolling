@@ -16,6 +16,7 @@ Screen  ->  ViewModel  ->  Repository  ->  DAO  ->  Room database
 
 - A screen only talks to its ViewModel.
 - A ViewModel only talks to a repository.
+- Hardware and system sensor interfaces (such as `StepCounterSource` in `pedometer`) are an accepted exception: a ViewModel may depend on the sensor source interface directly instead of wrapping it in a pass-through repository.
 - A repository is the only class that uses the DAOs.
 - We never skip a step. For example, a screen never calls a DAO directly.
 
@@ -32,6 +33,7 @@ com.example.stopscrolling
 │   │   └── AppDatabase.kt
 │   └── repository
 │       └── AppGroupRepository.kt
+├── pedometer               step counter tracker and sensor listener (US-20)
 ├── ui
 │   ├── theme               created by Android Studio
 │   ├── navigation          NavHost and routes
