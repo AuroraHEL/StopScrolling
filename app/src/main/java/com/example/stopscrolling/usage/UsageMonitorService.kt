@@ -15,6 +15,10 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.remember
+import com.example.stopscrolling.pedometer.AndroidStepCounterListener
+import com.example.stopscrolling.ui.walkingchallenge.WalkingChallengeContainer
+import com.example.stopscrolling.ui.walkingchallenge.WalkingChallengeViewModel
 import com.example.stopscrolling.MainActivity
 import com.example.stopscrolling.StopScrollingApp
 import com.example.stopscrolling.challenge.ChallengeRegistry
@@ -497,6 +501,7 @@ class UsageMonitorService : Service() {
      * US-03: challenges the user can do right now, read when the overlay is shown.
      * If the saved preferences cannot be read, all challenges stay enabled.
      * US-04: a challenge whose permission is missing is not offered.
+     * US-20: the walking challenge is not offered if the device has no step counter sensor.
      */
     private suspend fun loadAvailableChallenges(): List<ChallengeType> {
         val app = application as StopScrollingApp
@@ -512,10 +517,19 @@ class UsageMonitorService : Service() {
 
         // US-04: read again every time, the user may have revoked a permission
         val permissionChecker = AndroidChallengePermissionChecker(this)
+        // US-20: hide the walking challenge if the device lacks a step counter sensor
+        val hasStepCounter = AndroidStepCounterListener(applicationContext)
+            .isStepCounterAvailable()
 
         return ChallengeRegistry.availableChallenges(
             preferences = preferences,
-            isPermissionGranted = permissionChecker::isGranted
+            isPermissionGranted = permissionChecker::isGranted,
+            isHardwareAvailable = { type ->
+                when (type) {
+                    ChallengeType.MATH -> true
+                    ChallengeType.WALKING -> hasStepCounter
+                }
+            }
         )
     }
 
@@ -567,22 +581,30 @@ class UsageMonitorService : Service() {
                             ChallengeType.MATH -> MathQuizDialog(
                                 onDismiss = onCancel,
                                 onQuizSolved = {
-
-                                    serviceScope.launch {
-
-                                        (application as StopScrollingApp)
-                                            .extensionRepository
-                                            .grantExtension(
-                                                groupId = request.groupId
-                                            )
-
-                                        onSolved()
-                                    }
+                                    grantSoftLimitExtension(
+                                        groupId = request.groupId,
+                                        onSolved = onSolved
+                                    )
                                 }
                             )
 
-                            // US-20 adds the walking challenge here
-                            ChallengeType.WALKING -> Unit
+                            ChallengeType.WALKING -> {
+                                val walkingViewModel = remember(request.groupId, request.limitKind) {
+                                    WalkingChallengeViewModel(
+                                        stepCounterSource = AndroidStepCounterListener(applicationContext)
+                                    )
+                                }
+                                WalkingChallengeContainer(
+                                    viewModel = walkingViewModel,
+                                    onCancel = onCancel,
+                                    onCompleted = {
+                                        grantSoftLimitExtension(
+                                            groupId = request.groupId,
+                                            onSolved = onSolved
+                                        )
+                                    }
+                                )
+                            }
                         }
                     }
                 )
@@ -599,6 +621,20 @@ class UsageMonitorService : Service() {
                 TAG,
                 "Overlay not shown: is the display over other apps permission granted?"
             )
+        }
+    }
+
+    private fun grantSoftLimitExtension(
+        groupId: Int,
+        onSolved: () -> Unit
+    ) {
+        serviceScope.launch {
+            (application as StopScrollingApp)
+                .extensionRepository
+                .grantExtension(
+                    groupId = groupId
+                )
+            onSolved()
         }
     }
 
