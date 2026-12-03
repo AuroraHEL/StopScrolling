@@ -41,6 +41,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import android.content.Context
+import com.example.stopscrolling.ui.statistics.StatisticsScreen
+import com.example.stopscrolling.ui.statistics.StatisticsViewModel
 import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownScreen
 import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownViewModel
 
@@ -52,6 +54,8 @@ object Routes {
     const val EDIT_GROUP = "edit_group/{groupId}"
 
     const val USAGE_BREAKDOWN = "usage_breakdown"
+
+    const val STATISTICS = "statistics"
 
     fun editGroup(groupId: Int): String {
         return "edit_group/$groupId"
@@ -179,6 +183,12 @@ fun AppNavHost(
                     }
                 },
 
+                onStatisticsClick = {
+                    navController.navigate(Routes.STATISTICS) {
+                        launchSingleTop = true
+                    }
+                },
+
                 onNewGroupClick = {
                     navController.navigate(Routes.NEW_GROUP)
                 },
@@ -227,6 +237,33 @@ fun AppNavHost(
                     openUsageAccessSettings(context)
                 },
                 onRetry = breakdownViewModel::refreshBreakdown
+            )
+        }
+
+        // ---------- Statistics Screen (US-29) ----------
+
+        composable(Routes.STATISTICS) {
+            val lifecycleOwner = LocalLifecycleOwner.current
+
+            val statisticsViewModel: StatisticsViewModel =
+                viewModel(factory = StatisticsViewModel.Factory)
+
+            val statisticsState by
+            statisticsViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(lifecycleOwner) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    statisticsViewModel.refresh()
+                }
+            }
+
+            StatisticsScreen(
+                state = statisticsState,
+                onBack = {
+                    navController.popBackStack()
+                },
+                onSelectPeriod = statisticsViewModel::selectPeriod,
+                onRetry = statisticsViewModel::refresh
             )
         }
 

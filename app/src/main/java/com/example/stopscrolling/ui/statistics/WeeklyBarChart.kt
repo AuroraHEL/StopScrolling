@@ -299,7 +299,7 @@ private fun WeeklyBarColumn(
 }
 
 @Composable
-private fun NoDataBarPlaceholder(
+internal fun NoDataBarPlaceholder(
     strokeColor: Color,
     modifier: Modifier = Modifier
 ) {
@@ -345,7 +345,7 @@ private fun WeeklyChartLegend() {
 }
 
 @Composable
-private fun LegendChip(
+internal fun LegendChip(
     color: Color,
     label: String
 ) {
@@ -388,7 +388,7 @@ private fun weekdayFullLabel(slot: WeekdaySlot): String = when (slot) {
 }
 
 @Composable
-private fun formatSpokenUsageDurationMillis(durationMillis: Long): String {
+internal fun formatSpokenUsageDurationMillis(durationMillis: Long): String {
     if (durationMillis in 1L until MILLIS_PER_MINUTE) {
         return stringResource(R.string.duration_less_than_minute)
     }
@@ -397,7 +397,7 @@ private fun formatSpokenUsageDurationMillis(durationMillis: Long): String {
 }
 
 @Composable
-private fun formatCompactUsageDurationMillis(durationMillis: Long): String {
+internal fun formatCompactUsageDurationMillis(durationMillis: Long): String {
     if (durationMillis in 1L until MILLIS_PER_MINUTE) {
         return stringResource(R.string.weekly_chart_duration_less_than_minute_short)
     }
