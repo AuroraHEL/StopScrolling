@@ -216,3 +216,8 @@ The Bluetooth accountability partner feature and detailed pairing instructions w
 ## 🤝 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the project's development workflow, branching strategy, pull requests, and contribution guidelines.
+
+## 📄 License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for more details.
