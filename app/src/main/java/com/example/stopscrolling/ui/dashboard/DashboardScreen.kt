@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -27,6 +29,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -64,8 +67,15 @@ fun DashboardScreen(
     groups: List<GroupWithApps>,
     onNewGroupClick: () -> Unit,
     dailyUsageState: DailyUsageUiState = DailyUsageUiState(isLoading = false),
+    // US-31: daily streak shown under the daily screen-time card
+    streakState: StreakUiState = StreakUiState(isLoading = false),
     onOpenUsageSettings: () -> Unit = {},
     onDailyUsageCardClick: (() -> Unit)? = null,
+
+    // US-03: opens the Settings screen
+    onSettingsClick: () -> Unit = {},
+    // US-29: Open the statistics screen (weekly and monthly charts). No button if null.
+    onStatisticsClick: (() -> Unit)? = null,
 
     // US-09: Pending deletions from the database.
     pendingChanges: List<PendingGroupChange> = emptyList(),
@@ -89,6 +99,15 @@ fun DashboardScreen(
             TopAppBar(
                 title = {
                     Text(stringResource(R.string.app_name))
+                },
+                actions = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription =
+                                stringResource(R.string.settings_title)
+                        )
+                    }
                 }
             )
         }
@@ -106,7 +125,29 @@ fun DashboardScreen(
                 onClick = onDailyUsageCardClick
             )
 
+            Spacer(Modifier.height(8.dp))
+
+            // US-31: daily streak
+            StreakCard(
+                state = streakState,
+                hasGroups = groups.isNotEmpty()
+            )
+
             Spacer(Modifier.height(16.dp))
+
+            // US-29: Link to the weekly and monthly charts.
+            if (onStatisticsClick != null) {
+                OutlinedButton(
+                    onClick = onStatisticsClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.statistics_open_button))
+                }
+
+                Spacer(Modifier.height(16.dp))
+            }
 
             Button(
                 onClick = onNewGroupClick,

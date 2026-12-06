@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Monthly bar chart (US-29). The no-data and legend texts of the weekly chart are reused. -->
+    <string name="monthly_chart_title">This Month</string>
+    <string name="monthly_chart_summary_visible">%1$s total (%2$s)</string>
+    <string name="monthly_chart_summary_description">Monthly screen time total: %1$s across %2$s.</string>
+    <string name="monthly_chart_no_data_title">No screen time data for this month yet</string>
+    <string name="monthly_chart_no_data_subtitle">Finished days are archived at midnight, and today\'s usage appears here once tracking starts.</string>
+    <string name="monthly_chart_week_short">W%1$d</string>
+    <string name="monthly_chart_days_range">%1$d\u2013%2$d</string>
+    <string name="monthly_chart_spoken_days_range">days %1$d to %2$d</string>
+    <string name="monthly_chart_spoken_single_day">day %1$d</string>
+    <string name="monthly_chart_bar_description_value">Week %1$d, %2$s, %3$s</string>
+    <string name="monthly_chart_bar_description_current">Week %1$d (current week), %2$s, %3$s</string>
+    <string name="monthly_chart_bar_description_no_data">Week %1$d, %2$s, no data</string>
+    <string name="monthly_chart_bar_description_current_no_data">Week %1$d (current week), %2$s, no data</string>
+    <string name="monthly_chart_legend_current">Current week</string>
+    <string name="monthly_chart_partial_weeks_note">The first and last weeks of a month can be shorter: they only count the days of this month.</string>
+
+    <!-- Statistics screen (US-29) -->
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_open_button">View weekly and monthly statistics</string>
+    <string name="statistics_period_week">Week</string>
+    <string name="statistics_period_month">Month</string>
+    <string name="statistics_loading">Loading statistics&#8230;</string>
+    <string name="statistics_error">Could not load your statistics. Please try again.</string>
+    <string name="statistics_retry">Retry</string>
+</resources>

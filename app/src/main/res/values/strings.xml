@@ -119,6 +119,32 @@
     <string name="capability_continue">Continue</string>
     <string name="capability_error">Something went wrong. Please try again.</string>
     <string name="capability_retry">Retry</string>
+    <string name="capability_at_least_one">At least one challenge must stay enabled. Turn on another one before turning this one off.</string>
+
+    <!-- US-03: Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_challenges_title">Challenges</string>
+    <string name="settings_challenges_description">Choose which challenges you can do to get extra time. Your changes are saved automatically.</string>
+    <string name="settings_save_error">Could not save your choice. Please try again.</string>
+
+    <!-- US-04: Walking permission -->
+    <string name="permission_walking_dialog_title">Allow step counting?</string>
+    <string name="permission_walking_dialog_message">The walking challenge counts your steps with the phone\'s motion sensor. For this, Android asks for access to your physical activity. StopScrolling only counts steps while you do the challenge.</string>
+    <string name="permission_continue">Continue</string>
+    <string name="permission_not_now">Not now</string>
+    <string name="permission_walking_needed">The walking challenge needs permission to count your steps. It stays unavailable until you allow it.</string>
+    <string name="permission_walking_denied">Permission denied. The walking challenge is not available, but your other challenges still work.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_try_again">Try again</string>
+    <string name="permission_open_app_settings">Open app settings</string>
+
+    <!-- US-03: Challenge choice on the soft limit overlay -->
+    <string name="challenge_choice_title">Choose a challenge</string>
+    <string name="challenge_choice_message">Complete one challenge to get more time.</string>
+    <string name="challenge_math_option">Solve a math problem</string>
+    <string name="challenge_walking_option">Walk some steps</string>
+    <string name="challenge_none_title">No challenge available</string>
+    <string name="challenge_none_message">None of your enabled challenges can be used right now. You can change them in Settings.</string>
 
     <!-- Per-app usage breakdown screen (US-28) -->
     <string name="usage_breakdown_title">Daily App Breakdown</string>
@@ -133,4 +159,63 @@
     <string name="usage_breakdown_row_content_description">%1$s, %2$s, %3$d percent of today\'s screen time</string>
     <string name="usage_breakdown_percentage">%1$d%%</string>
     <string name="duration_less_than_minute">&lt; 1 min</string>
+
+    <!-- Weekly bar chart (US-29) -->
+    <string name="weekly_chart_title">This Week</string>
+    <string name="weekly_chart_summary_visible">%1$s total (%2$s)</string>
+    <string name="weekly_chart_summary_description">Weekly screen time total: %1$s across %2$s.</string>
+    <string name="weekly_chart_no_data_title">No screen time data for this week yet</string>
+    <string name="weekly_chart_no_data_subtitle">Finished days are archived at midnight, and today\'s usage appears here once tracking starts.</string>
+    <string name="weekly_chart_no_data_short">-</string>
+    <string name="weekly_chart_legend_today">Today (live)</string>
+    <string name="weekly_chart_legend_recorded">Recorded</string>
+    <string name="weekly_chart_legend_no_data">- No data</string>
+    <string name="weekly_chart_bar_description_value">%1$s, %2$s</string>
+    <string name="weekly_chart_bar_description_today">%1$s (today, live), %2$s</string>
+    <string name="weekly_chart_bar_description_no_data">%1$s, no data</string>
+    <string name="weekly_chart_bar_description_today_no_data">%1$s (today), no data</string>
+    <string name="weekly_chart_duration_minutes_short">%1$dm</string>
+    <string name="weekly_chart_duration_hours_short">%1$dh</string>
+    <string name="weekly_chart_duration_hours_minutes_short">%1$dh %2$dm</string>
+    <string name="weekly_chart_duration_less_than_minute_short">&lt;1m</string>
+
+    <plurals name="weekly_chart_recorded_days">
+        <item quantity="one">%d day recorded</item>
+        <item quantity="other">%d days recorded</item>
+    </plurals>
+
+    <string name="weekday_short_mon">Mon</string>
+    <string name="weekday_short_tue">Tue</string>
+    <string name="weekday_short_wed">Wed</string>
+    <string name="weekday_short_thu">Thu</string>
+    <string name="weekday_short_fri">Fri</string>
+    <string name="weekday_short_sat">Sat</string>
+    <string name="weekday_short_sun">Sun</string>
+
+    <string name="weekday_full_mon">Monday</string>
+    <string name="weekday_full_tue">Tuesday</string>
+    <string name="weekday_full_wed">Wednesday</string>
+    <string name="weekday_full_thu">Thursday</string>
+    <string name="weekday_full_fri">Friday</string>
+    <string name="weekday_full_sat">Saturday</string>
+    <string name="weekday_full_sun">Sunday</string>
+
+
+    <!-- Walking challenge screen (US-20) -->
+    <string name="walking_challenge_title">Walk to unlock more time</string>
+    <string name="walking_challenge_subtitle">Walk %1$d steps with your phone to unlock 15 extra minutes.</string>
+    <string name="walking_challenge_steps_progress">%1$d / %2$d steps</string>
+    <string name="walking_challenge_progress_description">%1$d of %2$d steps, %3$d percent complete</string>
+    <string name="walking_challenge_keep_walking">Keep walking with your phone to count steps.</string>
+    <string name="walking_challenge_cancel">Cancel</string>
+    <string name="walking_challenge_completed_title">Goal reached!</string>
+    <string name="walking_challenge_completed_subtitle">Unlocking 15 extra minutes&#8230;</string>
+    <string name="walking_challenge_sensor_unavailable_title">Step counter unavailable</string>
+    <string name="walking_challenge_sensor_unavailable_message">This device does not have a step counter sensor or could not start counting steps. Go back to choose another challenge.</string>
+    <string name="walking_challenge_back_to_choices">Back to challenge choices</string>
+
+    <plurals name="walking_challenge_steps_remaining">
+        <item quantity="one">%1$d step left</item>
+        <item quantity="other">%1$d steps left</item>
+    </plurals>
 </resources>
