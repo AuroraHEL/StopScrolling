@@ -218,4 +218,41 @@
         <item quantity="one">%1$d step left</item>
         <item quantity="other">%1$d steps left</item>
     </plurals>
+
+    <!-- US-01: Welcome tutorial -->
+    <string name="tutorial_welcome">Welcome to StopScrolling</string>
+
+    <!-- Page 1: App groups and limits -->
+    <string name="tutorial_groups_title">App Groups &amp; Limits</string>
+    <string name="tutorial_groups_description">Group the apps you want to regulate and set daily or weekly screen time limits.</string>
+    <string name="tutorial_groups_detail">Hard limits block access when your time is up. Soft limits allow you to earn extra time by completing a challenge.</string>
+
+    <!-- Page 2: Accessible challenges -->
+    <string name="tutorial_challenges_title">Accessible Challenges</string>
+    <string name="tutorial_challenges_description">Complete a challenge to earn extra screen time when you reach a soft limit.</string>
+    <string name="tutorial_challenges_detail">Choose challenges that suit your abilities, such as walking or solving math problems. You can change your preferences later in Settings.</string>
+
+    <!-- Page 3: Usage insights and streaks -->
+    <string name="tutorial_insights_title">Usage Insights &amp; Streaks</string>
+    <string name="tutorial_insights_description">Track your screen time and understand how you use your apps.</string>
+    <string name="tutorial_insights_detail">Explore your usage statistics, monitor your streaks and build healthier digital habits.</string>
+
+    <!-- Tutorial navigation -->
+    <string name="tutorial_next">Next</string>
+    <string name="tutorial_skip">Skip</string>
+    <string name="tutorial_get_started">Get Started</string>
+
+    <!-- Progress and accessibility -->
+    <string name="tutorial_progress">%1$d of %2$d</string>
+    <string name="tutorial_progress_description">Tutorial page %1$d of %2$d</string>
+    <string name="tutorial_skip_description">Skip welcome tutorial</string>
+    <string name="tutorial_next_description">Go to the next tutorial page</string>
+    <string name="tutorial_back_description">Go to the previous tutorial page</string>
+    <string name="tutorial_get_started_description">Finish tutorial and continue setup</string>
+
+    <!-- Loading and error states -->
+    <string name="tutorial_loading">Loading tutorial</string>
+    <string name="tutorial_saving">Saving tutorial progress</string>
+    <string name="tutorial_error">Something went wrong. Please try again.</string>
+    <string name="tutorial_retry">Retry</string>
 </resources>

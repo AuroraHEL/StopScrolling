@@ -65,6 +65,7 @@ class SettingsViewModelTest {
             CapabilityPreferences(canWalk = false, canDoMentalArithmetic = true),
             repository.preferences.value
         )
+
         assertFalse(viewModel.uiState.value.preferences.canWalk)
         assertFalse(viewModel.uiState.value.showNoChallengeMessage)
     }
@@ -295,6 +296,9 @@ class SettingsViewModelTest {
 
         override val isOnboardingCompleted = MutableStateFlow(false)
 
+        // US-01: Welcome tutorial completion state.
+        override val isTutorialCompleted = MutableStateFlow(false)
+
         var shouldFail = false
         var saveCount = 0
 
@@ -314,6 +318,16 @@ class SettingsViewModelTest {
         ) {
             this.preferences.value = preferences
             isOnboardingCompleted.value = true
+            isTutorialCompleted.value = true
+        }
+
+        // US-01: Marks the tutorial as completed or skipped.
+        override suspend fun completeTutorial() {
+            if (shouldFail) {
+                throw IllegalStateException("Saving failed")
+            }
+
+            isTutorialCompleted.value = true
         }
     }
 }
