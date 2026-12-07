@@ -3,16 +3,17 @@ package com.example.stopscrolling.bluetooth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
-/**
+/*
  * The phone that asks (US-26): sends one line to the partner and waits for one line back.
  *
  * It never throws because of Bluetooth problems: every problem is a [RfcommResult.Failure].
- * It can be cancelled at any time, and the connection is always closed.
+ * It can be canceled at any time, and the connection is always closed.
  */
 class RfcommClient(private val connector: RfcommConnector) {
 
-    /**
+    /*
      * Sends [line] to the paired phone with the Bluetooth [address] and waits
      * at most [timeoutMillis] for the answer.
      */
@@ -21,7 +22,7 @@ class RfcommClient(private val connector: RfcommConnector) {
         line: String,
         timeoutMillis: Long = RfcommConfig.DEFAULT_RESPONSE_TIMEOUT_MILLIS
     ): RfcommResult {
-        return withTimeoutOrNull(timeoutMillis) { exchange(address, line) }
+        return withTimeoutOrNull(timeoutMillis.milliseconds) { exchange(address, line) }
             ?: RfcommResult.Failure(RfcommError.TIMEOUT, "The partner did not answer in time")
     }
 
@@ -61,11 +62,11 @@ class RfcommClient(private val connector: RfcommConnector) {
         } catch (e: Exception) {
             return failureOf(e, errorForIo = RfcommError.CONNECTION_LOST)
         } finally {
-            connection.close()
+            closeOnIo(connection)
         }
     }
 
-    /** Turns an exception into a failure. [errorForIo] is used for a plain IOException. */
+    /* Turns an exception into a failure. [errorForIo] is used for a plain IOException. */
     private fun failureOf(e: Exception, errorForIo: RfcommError): RfcommResult.Failure {
         // The more precise exceptions come first: they are also IOExceptions
         val error = when (e) {

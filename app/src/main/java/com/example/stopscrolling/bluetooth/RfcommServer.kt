@@ -13,30 +13,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
-/** What the partner phone is doing. */
+/* What the partner phone is doing. */
 enum class RfcommServerState {
-    /** Not listening. */
+    /* Not listening. */
     STOPPED,
 
-    /** Waiting for requests. */
+    /* Waiting for requests. */
     LISTENING,
 
-    /** It could not start, or it stopped by itself (for example Bluetooth was turned off). */
+    /* It could not start, or it stopped by itself (for example Bluetooth was turned off). */
     FAILED
 }
 
-/**
+/*
  * A request that arrived on the partner phone. The connection stays open until the
  * user decides: call [respond] with the answer, or [close] to give no answer.
  */
 class IncomingRequest(
-    /** The line that the other phone sent. */
+    /* The line that the other phone sent. */
     val line: String,
     private val connection: RfcommConnection
 ) {
 
-    /**
+    /*
      * Sends [answer] to the phone that asked and closes the connection.
      * It returns false if the answer could not be sent (for example, the phone gave up).
      */
@@ -45,20 +46,20 @@ class IncomingRequest(
             connection.output.write(LineFraming.encode(answer))
             connection.output.flush()
             true
-        } catch (e: IOException) {
+        } catch (_: IOException) {
             false
         } finally {
             connection.close()
         }
     }
 
-    /** Closes the connection without an answer. */
+    /* Closes the connection without an answer. */
     fun close() {
         connection.close()
     }
 }
 
-/**
+/*
  * The partner phone (US-26): waits for phones that connect and gives each request
  * to [start]'s callback. The foreground service of US-24 runs it.
  */
@@ -74,14 +75,14 @@ class RfcommServer(
     private var listener: RfcommListener? = null
     private var job: Job? = null
 
-    /** Starts listening in [scope]. [onRequest] is called for every valid request. */
+    /* Starts listening in [scope]. [onRequest] is called for every valid request. */
     fun start(scope: CoroutineScope, onRequest: (IncomingRequest) -> Unit) {
         if (job?.isActive == true) return
 
         job = scope.launch(Dispatchers.IO) { listen(scope, onRequest) }
     }
 
-    /** Stops listening. Requests that are already open stay open. */
+    /* Stops listening. Requests that are already open stay open. */
     fun stop() {
         // First the state: the loop must see that the stop is on purpose
         _state.value = RfcommServerState.STOPPED
@@ -94,14 +95,14 @@ class RfcommServer(
     private suspend fun listen(scope: CoroutineScope, onRequest: (IncomingRequest) -> Unit) {
         val opened = try {
             openListener()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             _state.value = RfcommServerState.FAILED
             return
         }
 
         if (!currentCoroutineContext().isActive) {
             // stop() was called while we were opening
-            opened.close()
+            closeOnIo(opened)
             return
         }
 
@@ -113,13 +114,13 @@ class RfcommServer(
                 val connection = opened.accept()
                 scope.launch(Dispatchers.IO) { readRequest(connection, onRequest) }
             }
-        } catch (e: IOException) {
+        } catch (_: IOException) {
             // stop() closes the listener on purpose. Any other end is a failure.
             if (_state.value != RfcommServerState.STOPPED) {
                 _state.value = RfcommServerState.FAILED
             }
         } finally {
-            opened.close()
+            closeOnIo(opened)
             listener = null
         }
     }
@@ -129,21 +130,21 @@ class RfcommServer(
         onRequest: (IncomingRequest) -> Unit
     ) {
         val line = try {
-            withTimeoutOrNull(requestReadTimeoutMillis) {
+            withTimeoutOrNull(requestReadTimeoutMillis.milliseconds) {
                 blockingCancellable(onCancel = { connection.close() }) {
                     LineFraming.readLine(connection.input)
                 }
             }
         } catch (e: CancellationException) {
-            connection.close()
+            closeOnIo(connection)
             throw e
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
 
         if (line.isNullOrBlank()) {
             // Nothing arrived, too late or not valid: we do not answer
-            connection.close()
+            closeOnIo(connection)
             return
         }
 

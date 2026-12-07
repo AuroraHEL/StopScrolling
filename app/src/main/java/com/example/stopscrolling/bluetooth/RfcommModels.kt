@@ -5,7 +5,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
-/** Why a request over Bluetooth failed. The names match the errors of the unlock request (US-23). */
+/* Why a request over Bluetooth failed. The names match the errors of the unlock request (US-23). */
 enum class RfcommError {
     TIMEOUT,
     PARTNER_OFFLINE,
@@ -16,42 +16,42 @@ enum class RfcommError {
     UNKNOWN
 }
 
-/** The result of sending one request and waiting for the answer. */
+/* The result of sending one request and waiting for the answer. */
 sealed interface RfcommResult {
 
-    /** The partner answered with one line of text. */
+    /* The partner answered with one line of text. */
     data class Response(val line: String) : RfcommResult
 
-    /** Nothing was answered. [error] says why. */
+    /* Nothing was answered. [error] says why. */
     data class Failure(
         val error: RfcommError,
         val details: String? = null
     ) : RfcommResult
 }
 
-/** A problem that we can name. [error] says which one. */
+/* A problem that we can name. [error] says which one. */
 class RfcommException(
     val error: RfcommError,
     message: String? = null
 ) : IOException(message)
 
-/** The other phone sent a line that is too long to be a message. */
+/* The other phone sent a line that is too long to be a message. */
 class InvalidLineException(message: String) : IOException(message)
 
-/** An open connection with the other phone. */
+/* An open connection with the other phone. */
 interface RfcommConnection : Closeable {
     val input: InputStream
     val output: OutputStream
 }
 
-/** Opens a connection to a paired phone (the phone that asks). */
+/* Opens a connection to a paired phone (the phone that asks). */
 interface RfcommConnector {
     suspend fun connect(address: String): RfcommConnection
 }
 
-/** Waits for connections from other phones (the partner phone). */
+/* Waits for connections from other phones (the partner phone). */
 interface RfcommListener : Closeable {
 
-    /** Waits until a phone connects. It throws an IOException when the listener is closed. */
+    /* Waits until a phone connects. It throws an IOException when the listener is closed. */
     fun accept(): RfcommConnection
 }

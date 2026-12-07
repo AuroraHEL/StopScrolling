@@ -21,13 +21,13 @@ import java.io.OutputStream
  * connections. This file needs two real phones to be tested.
  */
 
-/** The Bluetooth adapter of this phone, or null if the phone has no Bluetooth. */
+/* The Bluetooth adapter of this phone, or null if the phone has no Bluetooth. */
 private fun adapterOf(context: Context): BluetoothAdapter? {
     val manager = context.applicationContext.getSystemService(BluetoothManager::class.java)
     return manager?.adapter
 }
 
-/** Throws a [RfcommException] if Bluetooth cannot be used right now. */
+/* Throws a [RfcommException] if Bluetooth cannot be used right now. */
 private fun requireBluetoothReady(
     adapter: BluetoothAdapter?,
     permissions: BluetoothPermissionChecker
@@ -52,7 +52,7 @@ private fun closeQuietly(closeable: Closeable) {
     }
 }
 
-/** Opens connections to a paired phone with Classic Bluetooth (RFCOMM). */
+/* Opens connections to a paired phone with Classic Bluetooth (RFCOMM). */
 class AndroidRfcommConnector(
     private val adapter: BluetoothAdapter?,
     private val permissions: BluetoothPermissionChecker
@@ -64,17 +64,17 @@ class AndroidRfcommConnector(
         val socket: BluetoothSocket = try {
             readyAdapter.getRemoteDevice(address)
                 .createRfcommSocketToServiceRecord(RfcommConfig.SERVICE_UUID)
-        } catch (e: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             throw RfcommException(RfcommError.UNKNOWN, "The Bluetooth address is not valid")
         }
 
         try {
-            // connect() waits until the partner answers. If we are cancelled, we close the socket.
+            // connect() waits until the partner answers. If we are canceled, we close the socket.
             blockingCancellable(onCancel = { closeQuietly(socket) }) {
                 socket.connect()
             }
         } catch (e: Exception) {
-            // Cancelled, partner not reachable or permission lost: nothing stays open
+            // Canceled, partner not reachable or permission lost: nothing stays open
             closeQuietly(socket)
             throw e
         }
@@ -92,7 +92,7 @@ class AndroidRfcommConnector(
     }
 }
 
-/** Opens the server socket of the partner phone. Give [open] to [RfcommServer]. */
+/* Opens the server socket of the partner phone. Give [open] to [RfcommServer]. */
 class AndroidRfcommListenerFactory(
     private val adapter: BluetoothAdapter?,
     private val permissions: BluetoothPermissionChecker
