@@ -21,13 +21,13 @@ import java.io.OutputStream
  * connections. This file needs two real phones to be tested.
  */
 
-/* The Bluetooth adapter of this phone, or null if the phone has no Bluetooth. */
+/** The Bluetooth adapter of this phone, or null if the phone has no Bluetooth. */
 private fun adapterOf(context: Context): BluetoothAdapter? {
     val manager = context.applicationContext.getSystemService(BluetoothManager::class.java)
     return manager?.adapter
 }
 
-/* Throws a [RfcommException] if Bluetooth cannot be used right now. */
+/** Throws a [RfcommException] if Bluetooth cannot be used right now. */
 private fun requireBluetoothReady(
     adapter: BluetoothAdapter?,
     permissions: BluetoothPermissionChecker
@@ -52,7 +52,7 @@ private fun closeQuietly(closeable: Closeable) {
     }
 }
 
-/* Opens connections to a paired phone with Classic Bluetooth (RFCOMM). */
+/** Opens connections to a paired phone with Classic Bluetooth (RFCOMM). */
 class AndroidRfcommConnector(
     private val adapter: BluetoothAdapter?,
     private val permissions: BluetoothPermissionChecker
@@ -92,7 +92,7 @@ class AndroidRfcommConnector(
     }
 }
 
-/* Opens the server socket of the partner phone. Give [open] to [RfcommServer]. */
+/** Opens the server socket of the partner phone. Give [open] to [RfcommServer]. */
 class AndroidRfcommListenerFactory(
     private val adapter: BluetoothAdapter?,
     private val permissions: BluetoothPermissionChecker
@@ -123,6 +123,7 @@ private class AndroidRfcommConnection(
     private val socket: BluetoothSocket
 ) : RfcommConnection {
 
+    override val remoteAddress: String get() = socket.remoteDevice.address
     override val input: InputStream get() = socket.inputStream
     override val output: OutputStream get() = socket.outputStream
 

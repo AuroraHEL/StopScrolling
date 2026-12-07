@@ -8,7 +8,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 
-/*
+/**
  * Runs [block] on a background thread and waits for the result.
  *
  * A Bluetooth read or connect waits until something happens, and a coroutine cannot

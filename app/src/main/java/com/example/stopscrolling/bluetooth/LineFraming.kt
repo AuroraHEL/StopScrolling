@@ -3,20 +3,20 @@ package com.example.stopscrolling.bluetooth
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
-/*
+/**
  * How a message travels on the Bluetooth connection: one line of UTF-8 text
  * that ends with a new line. The text itself is JSON, but this code does not care.
  */
 object LineFraming {
 
-    /* The bytes to send for [text]: one line that ends with a new line. */
+    /** The bytes to send for [text]: one line that ends with a new line. */
     fun encode(text: String): ByteArray {
         // A new line inside the text would look like the end of the message
         val oneLine = text.replace('\r', ' ').replace('\n', ' ')
         return (oneLine + "\n").toByteArray(Charsets.UTF_8)
     }
 
-    /*
+    /**
      * Reads one line from [input] and removes the new line at the end.
      * It returns null if the stream ends before the line is complete.
      * It throws [InvalidLineException] if the line is longer than [maxBytes].

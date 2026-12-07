@@ -8,8 +8,9 @@ import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 
-/* A connection for tests. It remembers if it was closed. */
+/** A connection for tests. It remembers if it was closed. */
 class FakeConnection(
+    override val remoteAddress: String = "AA:BB:CC:DD:EE:FF",
     override val input: InputStream = ByteArrayInputStream(ByteArray(0)),
     override val output: OutputStream = ByteArrayOutputStream(),
     private val onClose: () -> Unit = {}
@@ -25,7 +26,7 @@ class FakeConnection(
     }
 }
 
-/* An input that waits until [release] is called, like a partner that never answers. */
+/** An input that waits until [release] is called, like a partner that never answers. */
 class WaitingInputStream : InputStream() {
 
     private val latch = CountDownLatch(1)
@@ -38,7 +39,7 @@ class WaitingInputStream : InputStream() {
     fun release() = latch.countDown()
 }
 
-/* An output that always fails, like a partner that went away. */
+/** An output that always fails, like a partner that went away. */
 class BrokenOutputStream : OutputStream() {
 
     override fun write(b: Int) {
@@ -46,7 +47,7 @@ class BrokenOutputStream : OutputStream() {
     }
 }
 
-/* A connector for tests: [onConnect] decides what happens. */
+/** A connector for tests: [onConnect] decides what happens. */
 class FakeConnector(
     private val onConnect: (String) -> RfcommConnection
 ) : RfcommConnector {
@@ -60,7 +61,21 @@ class FakeConnector(
     }
 }
 
-/* A listener for tests. Call [incoming] to simulate a phone that connects. */
+/** A listener that fails with an unexpected error (not an IOException), like a bug would. */
+class FailingListener : RfcommListener {
+
+    @Volatile
+    var closed = false
+        private set
+
+    override fun accept(): RfcommConnection = throw IllegalStateException("accept failed")
+
+    override fun close() {
+        closed = true
+    }
+}
+
+/** A listener for tests. Call [incoming] to simulate a phone that connects. */
 class FakeListener : RfcommListener {
 
     private val queue = LinkedBlockingQueue<RfcommConnection>()
