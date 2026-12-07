@@ -231,6 +231,7 @@ fun AppNavHost(
                 }
             )
         }
+
         // ---------- Daily App Breakdown Screen (US-28) ----------
 
         composable(Routes.USAGE_BREAKDOWN) {
