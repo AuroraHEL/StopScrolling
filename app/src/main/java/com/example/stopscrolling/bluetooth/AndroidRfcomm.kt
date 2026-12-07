@@ -22,7 +22,7 @@ import java.io.OutputStream
  */
 
 /** The Bluetooth adapter of this phone, or null if the phone has no Bluetooth. */
-private fun adapterOf(context: Context): BluetoothAdapter? {
+internal fun adapterOf(context: Context): BluetoothAdapter? {
     val manager = context.applicationContext.getSystemService(BluetoothManager::class.java)
     return manager?.adapter
 }

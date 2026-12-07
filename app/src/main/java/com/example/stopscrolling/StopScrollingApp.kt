@@ -11,6 +11,8 @@ import com.example.stopscrolling.data.repository.InstalledAppsRepository
 import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
 import com.example.stopscrolling.data.repository.RoomTimeExtensionRepository
 import com.example.stopscrolling.data.repository.TimeExtensionRepository
+import com.example.stopscrolling.data.repository.TrustedPartnerRepository
+import com.example.stopscrolling.data.repository.TrustedPartnerRepositoryImpl
 import com.example.stopscrolling.notification.NotificationChannels
 import com.example.stopscrolling.usage.AppUsageBreakdownProvider
 import com.example.stopscrolling.usage.DailyUsageArchiver
@@ -77,6 +79,11 @@ class StopScrollingApp : Application() {
     // US-03: Capability preferences repository
     val capabilityPreferencesRepository: CapabilityPreferencesRepository by lazy {
         CapabilityPreferencesRepositoryImpl(this)
+    }
+
+    // US-26: the trusted partner for the unlock requests
+    val trustedPartnerRepository: TrustedPartnerRepository by lazy {
+        TrustedPartnerRepositoryImpl(this)
     }
 
     override fun onCreate() {
