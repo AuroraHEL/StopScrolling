@@ -32,11 +32,11 @@ private const val MILLIS_PER_MINUTE = 60_000L
 /**
  * Dashboard card with the daily streak (US-31).
  *
- * - Without any group, a short message explains how to start a streak.
- * - With groups, it shows the number of days. Today is "in progress": it is counted
- *   only when the day is archived at midnight.
+ * Without any group, a short message explains how to start a streak.
+ * With groups, it shows the number of completed streak days.
  *
- * The card is read as one block by screen readers, and the icon has a content description.
+ * PC-03: Groups related content for screen readers, avoids redundant
+ * decorative icon announcements, and supports larger font sizes.
  */
 @Composable
 fun StreakCard(
@@ -44,7 +44,8 @@ fun StreakCard(
     hasGroups: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val limitMinutes = (StreakCalculator.STREAK_LIMIT_MILLIS / MILLIS_PER_MINUTE).toInt()
+    val limitMinutes =
+        (StreakCalculator.STREAK_LIMIT_MILLIS / MILLIS_PER_MINUTE).toInt()
 
     Card(
         modifier = modifier
@@ -56,21 +57,29 @@ fun StreakCard(
         )
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.Top
         ) {
+            // PC-03: Decorative icon; the title already explains its meaning.
             Icon(
                 imageVector = Icons.Default.Star,
-                contentDescription = stringResource(R.string.streak_icon_description)
+                contentDescription = null
             )
 
             Spacer(Modifier.width(12.dp))
 
-            Column {
+            // PC-03: Allow text to wrap within the available width.
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
                     text = stringResource(R.string.streak_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier.semantics {
+                        heading()
+                    }
                 )
 
                 Spacer(Modifier.height(4.dp))
@@ -78,14 +87,19 @@ fun StreakCard(
                 when {
                     state.isLoading -> {
                         Text(
-                            text = stringResource(R.string.streak_loading),
+                            text = stringResource(
+                                R.string.streak_loading
+                            ),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
 
                     !hasGroups -> {
                         Text(
-                            text = stringResource(R.string.streak_no_group_message, limitMinutes),
+                            text = stringResource(
+                                R.string.streak_no_group_message,
+                                limitMinutes
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -125,7 +139,10 @@ fun StreakCard(
 private fun StreakCardPreview() {
     StopScrollingTheme {
         StreakCard(
-            state = StreakUiState(streakDays = 4, isLoading = false),
+            state = StreakUiState(
+                streakDays = 4,
+                isLoading = false
+            ),
             hasGroups = true
         )
     }
@@ -138,6 +155,23 @@ private fun StreakCardNoGroupPreview() {
         StreakCard(
             state = StreakUiState(isLoading = false),
             hasGroups = false
+        )
+    }
+}
+
+@Preview(
+    showBackground = true,
+    fontScale = 2f
+)
+@Composable
+private fun StreakCardLargeFontPreview() {
+    StopScrollingTheme {
+        StreakCard(
+            state = StreakUiState(
+                streakDays = 4,
+                isLoading = false
+            ),
+            hasGroups = true
         )
     }
 }

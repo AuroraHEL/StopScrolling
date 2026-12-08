@@ -218,4 +218,13 @@
         <item quantity="one">%1$d step left</item>
         <item quantity="other">%1$d steps left</item>
     </plurals>
+
+    <!-- PC-03: Onboarding accessibility -->
+    <string name="usage_permission_rationale">StopScrolling needs Usage Access to track your screen time and enforce limits.</string>
+    <string name="grant_usage_permission">Grant Usage Access</string>
+    <string name="usage_permission_denied">Permission required. Please find StopScrolling in the list and allow access.</string>
+    <string name="capability_loading">Loading capabilities...</string>
+
+    <!-- PC-03: Dashboard accessibility -->
+    <string name="accessibility_open_usage_breakdown">Open app usage breakdown</string>
 </resources>

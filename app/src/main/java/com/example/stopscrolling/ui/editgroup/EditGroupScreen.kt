@@ -1,5 +1,6 @@
 package com.example.stopscrolling.ui.editgroup
 
+import android.view.View
 import android.widget.ImageView
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.stopscrolling.R
@@ -88,7 +93,12 @@ fun EditGroupScreen(
                 }
             },
             title = {
-                Text("Delete Group?")
+                Text(
+                    text = "Delete Group?",
+                    modifier = Modifier.semantics {
+                        heading()
+                    }
+                )
             },
             text = {
                 Text(
@@ -104,10 +114,11 @@ fun EditGroupScreen(
                         showDeleteDialog = false
                         onDelete(groupId)
                     },
-                    enabled = !isSaving
+                    enabled = !isSaving,
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(
-                        "Delete",
+                        text = "Delete",
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -117,7 +128,8 @@ fun EditGroupScreen(
                     onClick = {
                         showDeleteDialog = false
                     },
-                    enabled = !isSaving
+                    enabled = !isSaving,
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Cancel")
                 }
@@ -131,36 +143,264 @@ fun EditGroupScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Edit Group")
+                    Text(
+                        text = "Edit Group",
+                        modifier = Modifier.semantics {
+                            heading()
+                        }
+                    )
                 },
                 navigationIcon = {
                     TextButton(
                         onClick = onBack,
-                        enabled = !isSaving
+                        enabled = !isSaving,
+                        modifier = Modifier
+                            .widthIn(min = 48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Text(stringResource(R.string.back))
                     }
                 }
             )
-        },
-        bottomBar = {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+        }
+    ) { padding ->
 
-                // Show error when saving fails.
-                if (hasSaveError) {
+        // PC-03: Use one scrollable layout so that all controls
+        // remain reachable on small screens and at large font sizes.
+        LazyColumn(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            // ---------- Group Name ----------
+
+            item {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                    },
+                    enabled = !isSaving,
+                    label = {
+                        Text(stringResource(R.string.group_name))
+                    },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                )
+            }
+
+            // ---------- Daily Time Limit ----------
+
+            item {
+                Text(
+                    text = stringResource(R.string.daily_time_limit),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics {
+                        heading()
+                    }
+                )
+            }
+
+            item {
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = {
+                        if (!isSaving) {
+                            expanded = it
+                        }
+                    }
+                ) {
+                    OutlinedTextField(
+                        value = timeOptions.find {
+                            it.first == timeLimit
+                        }?.second ?: pluralStringResource(
+                            R.plurals.minutes_count,
+                            timeLimit,
+                            timeLimit
+                        ),
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = !isSaving,
+                        label = {
+                            Text(stringResource(R.string.time_limit))
+                        },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(
+                                expanded = expanded
+                            )
+                        },
+                        modifier = Modifier
+                            .menuAnchor(
+                                ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                            )
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = {
+                            expanded = false
+                        }
+                    ) {
+                        timeOptions.forEach { (minutes, label) ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(label)
+                                },
+                                onClick = {
+                                    timeLimit = minutes
+                                    expanded = false
+                                },
+                                enabled = !isSaving,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ---------- Limit Type ----------
+
+            item {
+                Text(
+                    text = stringResource(R.string.limit_type),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics {
+                        heading()
+                    }
+                )
+            }
+
+            item {
+                // PC-03: Allow chips to wrap instead of clipping
+                // when the user increases the system font size.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilterChip(
+                        selected = limitType == LimitType.HARD,
+                        onClick = {
+                            limitType = LimitType.HARD
+                        },
+                        enabled = !isSaving,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = {
+                            Text(stringResource(R.string.hard_limit))
+                        }
+                    )
+
+                    FilterChip(
+                        selected = limitType == LimitType.SOFT,
+                        onClick = {
+                            limitType = LimitType.SOFT
+                        },
+                        enabled = !isSaving,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = {
+                            Text(stringResource(R.string.soft_limit))
+                        }
+                    )
+                }
+            }
+
+            // ---------- Select Apps ----------
+
+            item {
+                Text(
+                    text = stringResource(R.string.select_apps),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics {
+                        heading()
+                    }
+                )
+            }
+
+            items(
+                items = availableApps,
+                key = { it.packageName }
+            ) { app ->
+
+                // PC-03: The entire row acts as one accessible
+                // checkbox with the application name and state.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = app.packageName in selectedPackages,
+                            enabled = !isSaving,
+                            role = Role.Checkbox,
+                            onValueChange = {
+                                selectedPackages =
+                                    if (app.packageName in selectedPackages) {
+                                        selectedPackages - app.packageName
+                                    } else {
+                                        selectedPackages + app.packageName
+                                    }
+                            }
+                        )
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    // Decorative icon: the application name already
+                    // provides the accessible label.
+                    AndroidView(
+                        factory = { context ->
+                            ImageView(context).apply {
+                                importantForAccessibility =
+                                    View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                                contentDescription = null
+                            }
+                        },
+                        update = { imageView ->
+                            imageView.setImageDrawable(app.icon)
+                        },
+                        modifier = Modifier.size(40.dp)
+                    )
+
+                    Spacer(Modifier.width(16.dp))
+
+                    Text(
+                        text = app.name,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Checkbox(
+                        checked = app.packageName in selectedPackages,
+                        onCheckedChange = null,
+                        enabled = !isSaving
+                    )
+                }
+            }
+
+            // ---------- Save Error ----------
+
+            if (hasSaveError) {
+                item {
                     Text(
                         text = "Unable to save changes. " +
                                 "Please check the group settings.",
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        }
                     )
                 }
+            }
 
-                // ---------- Save Button ----------
+            // ---------- Save Button ----------
 
+            item {
                 Button(
                     onClick = {
                         onSave(
@@ -174,217 +414,39 @@ fun EditGroupScreen(
                     enabled = !isSaving &&
                             name.isNotBlank() &&
                             selectedPackages.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
                     Text(
-                        if (isSaving) {
+                        text = if (isSaving) {
                             stringResource(R.string.saving)
                         } else {
                             stringResource(R.string.save)
+                        },
+                        modifier = Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
                         }
                     )
                 }
+            }
 
-                // ---------- Delete Group Button ----------
+            // ---------- Delete Group Button ----------
 
+            item {
                 OutlinedButton(
                     onClick = {
                         showDeleteDialog = true
                     },
                     enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
                     Text("Delete Group")
-                }
-            }
-        }
-    ) { padding ->
-
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .fillMaxSize()
-        ) {
-
-            // ---------- Group Name ----------
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                },
-                enabled = !isSaving,
-                label = {
-                    Text(stringResource(R.string.group_name))
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            // ---------- Daily Time Limit ----------
-
-            Text(
-                text = stringResource(R.string.daily_time_limit),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = {
-                    if (!isSaving) {
-                        expanded = it
-                    }
-                }
-            ) {
-                OutlinedTextField(
-                    value = timeOptions.find {
-                        it.first == timeLimit
-                    }?.second ?: pluralStringResource(
-                        R.plurals.minutes_count,
-                        timeLimit,
-                        timeLimit
-                    ),
-                    onValueChange = {},
-                    readOnly = true,
-                    enabled = !isSaving,
-                    label = {
-                        Text(stringResource(R.string.time_limit))
-                    },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(
-                            expanded = expanded
-                        )
-                    },
-                    modifier = Modifier
-                        .menuAnchor(
-                            ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                        )
-                        .fillMaxWidth()
-                )
-
-                ExposedDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = {
-                        expanded = false
-                    }
-                ) {
-                    timeOptions.forEach { (minutes, label) ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(label)
-                            },
-                            onClick = {
-                                timeLimit = minutes
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // ---------- Limit Type ----------
-
-            Text(
-                text = stringResource(R.string.limit_type),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = limitType == LimitType.HARD,
-                    onClick = {
-                        limitType = LimitType.HARD
-                    },
-                    enabled = !isSaving,
-                    label = {
-                        Text(stringResource(R.string.hard_limit))
-                    }
-                )
-
-                FilterChip(
-                    selected = limitType == LimitType.SOFT,
-                    onClick = {
-                        limitType = LimitType.SOFT
-                    },
-                    enabled = !isSaving,
-                    label = {
-                        Text(stringResource(R.string.soft_limit))
-                    }
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // ---------- Select Apps ----------
-
-            Text(
-                text = stringResource(R.string.select_apps),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            LazyColumn(
-                modifier = Modifier.weight(1f)
-            ) {
-                items(
-                    items = availableApps,
-                    key = { it.packageName }
-                ) { app ->
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = app.packageName in selectedPackages,
-                                enabled = !isSaving,
-                                role = Role.Checkbox,
-                                onValueChange = {
-                                    selectedPackages =
-                                        if (app.packageName in selectedPackages) {
-                                            selectedPackages - app.packageName
-                                        } else {
-                                            selectedPackages + app.packageName
-                                        }
-                                }
-                            )
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        AndroidView(
-                            factory = { context ->
-                                ImageView(context)
-                            },
-                            update = { imageView ->
-                                imageView.setImageDrawable(app.icon)
-                            },
-                            modifier = Modifier.size(40.dp)
-                        )
-
-                        Spacer(Modifier.width(16.dp))
-
-                        Text(
-                            text = app.name,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        Checkbox(
-                            checked = app.packageName in selectedPackages,
-                            onCheckedChange = null,
-                            enabled = !isSaving
-                        )
-                    }
                 }
             }
         }
