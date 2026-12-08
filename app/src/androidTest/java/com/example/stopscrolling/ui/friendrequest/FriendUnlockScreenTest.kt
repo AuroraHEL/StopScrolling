@@ -1,0 +1,197 @@
+package com.example.stopscrolling.ui.friendrequest
+
+import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.stopscrolling.R
+import com.example.stopscrolling.friendrequest.FriendUnlockError
+import com.example.stopscrolling.friendrequest.FriendUnlockRequestManager
+import com.example.stopscrolling.friendrequest.FriendUnlockTransport
+import com.example.stopscrolling.friendrequest.FriendUnlockTransportResult
+import com.example.stopscrolling.friendrequest.UnlockRequestPayload
+import com.example.stopscrolling.friendrequest.UnlockResponse
+import com.example.stopscrolling.ui.theme.StopScrollingTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class FriendUnlockScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val partnerName = "Adeline's Pixel"
+    private val groupName = "Social Media"
+
+    @Test
+    fun waitingState_displaysProgressDescriptionAndCancelButton() {
+        var cancelled = false
+
+        composeRule.setContent {
+            StopScrollingTheme {
+                FriendUnlockScreen(
+                    state = FriendUnlockUiState(
+                        partnerName = partnerName,
+                        groupName = groupName,
+                        status = FriendUnlockUiStatus.Waiting
+                    ),
+                    onRetry = {},
+                    onCancel = { cancelled = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_WAITING_TAG).assertIsDisplayed()
+        composeRule
+            .onNodeWithTag(FRIEND_UNLOCK_PROGRESS_TAG)
+            .assertIsDisplayed()
+            .assertContentDescriptionContains(
+                context.getString(R.string.friend_unlock_waiting_progress_description, partnerName)
+            )
+        composeRule
+            .onNodeWithText(context.getString(R.string.friend_unlock_waiting_title, partnerName))
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_CANCEL_BUTTON_TAG).performClick()
+        assertTrue(cancelled)
+    }
+
+    @Test
+    fun deniedState_displaysDeclinedMessageAndBackButtonCallsOnCancel() {
+        var returnedToChoices = false
+
+        composeRule.setContent {
+            StopScrollingTheme {
+                FriendUnlockScreen(
+                    state = FriendUnlockUiState(
+                        partnerName = partnerName,
+                        groupName = groupName,
+                        status = FriendUnlockUiStatus.Denied
+                    ),
+                    onRetry = {},
+                    onCancel = { returnedToChoices = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_DENIED_TAG).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.friend_unlock_denied_title))
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_CANCEL_BUTTON_TAG).performClick()
+        assertTrue(returnedToChoices)
+    }
+
+    @Test
+    fun errorState_displaysTimeoutMessageAndInvokesRetryAndCancel() {
+        var retried = false
+        var cancelled = false
+
+        composeRule.setContent {
+            StopScrollingTheme {
+                FriendUnlockScreen(
+                    state = FriendUnlockUiState(
+                        partnerName = partnerName,
+                        groupName = groupName,
+                        status = FriendUnlockUiStatus.Error(FriendUnlockError.TIMEOUT)
+                    ),
+                    onRetry = { retried = true },
+                    onCancel = { cancelled = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_ERROR_TAG).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.friend_unlock_error_timeout))
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_RETRY_BUTTON_TAG).performClick()
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_CANCEL_BUTTON_TAG).performClick()
+
+        assertTrue(retried)
+        assertTrue(cancelled)
+    }
+
+    @Test
+    fun approvedState_displaysConfirmationAndHidesCancelButton() {
+        composeRule.setContent {
+            StopScrollingTheme {
+                FriendUnlockScreen(
+                    state = FriendUnlockUiState(
+                        partnerName = partnerName,
+                        groupName = groupName,
+                        status = FriendUnlockUiStatus.Approved("req-1")
+                    ),
+                    onRetry = {},
+                    onCancel = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_APPROVED_TAG).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.friend_unlock_approved_title))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_CANCEL_BUTTON_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun container_retriesAfterTimeoutAndCallsOnApprovedOnce() {
+        var attempt = 0
+        var idCounter = 0
+        val manager = FriendUnlockRequestManager(
+            transport = object : FriendUnlockTransport {
+                override suspend fun sendUnlockRequest(
+                    partnerAddress: String,
+                    payload: UnlockRequestPayload
+                ): FriendUnlockTransportResult {
+                    attempt++
+                    return if (attempt == 1) {
+                        FriendUnlockTransportResult.Failure(FriendUnlockError.TIMEOUT)
+                    } else {
+                        FriendUnlockTransportResult.Response(UnlockResponse.Approved(payload.requestId))
+                    }
+                }
+            },
+            requestIdGenerator = { "req-${++idCounter}" }
+        )
+        val viewModel = FriendUnlockViewModel(
+            requestManager = manager,
+            partnerName = partnerName,
+            partnerAddress = "AA:BB:CC:DD:EE:FF",
+            groupName = groupName
+        )
+        var approvedCount = 0
+
+        composeRule.setContent {
+            StopScrollingTheme {
+                FriendUnlockContainer(
+                    viewModel = viewModel,
+                    onCancel = {},
+                    onApproved = { approvedCount++ }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_ERROR_TAG).assertIsDisplayed()
+        assertEquals(0, approvedCount)
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_RETRY_BUTTON_TAG).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(FRIEND_UNLOCK_APPROVED_TAG).assertIsDisplayed()
+        assertEquals(1, approvedCount)
+    }
+}

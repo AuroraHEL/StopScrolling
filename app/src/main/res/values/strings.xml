@@ -217,6 +217,28 @@
     <string name="walking_challenge_sensor_unavailable_message">This device does not have a step counter sensor or could not start counting steps. Go back to choose another challenge.</string>
     <string name="walking_challenge_back_to_choices">Back to challenge choices</string>
 
+    <!-- Friend unlock request screen (US-23 / US-25) -->
+    <string name="friend_unlock_title">Ask a trusted friend</string>
+    <string name="friend_unlock_subtitle">Request %1$d extra minutes for %2$s from %3$s.</string>
+    <string name="friend_unlock_waiting_title">Waiting for %1$s&#8230;</string>
+    <string name="friend_unlock_waiting_message">We sent a request for %1$d extra minutes. Keep both phones nearby until your partner responds.</string>
+    <string name="friend_unlock_waiting_progress_description">Waiting for %1$s to respond to your unlock request</string>
+    <string name="friend_unlock_approved_title">Request approved!</string>
+    <string name="friend_unlock_approved_message">%1$s approved your request. Unlocking %2$d extra minutes&#8230;</string>
+    <string name="friend_unlock_denied_title">Request declined</string>
+    <string name="friend_unlock_denied_message">%1$s declined your request. You can still go back and choose another enabled challenge.</string>
+    <string name="friend_unlock_error_title">Could not reach %1$s</string>
+    <string name="friend_unlock_error_timeout">No response was received in time. Make sure your partner is nearby and try again.</string>
+    <string name="friend_unlock_error_partner_offline">Your trusted partner phone appears to be offline or out of Bluetooth range.</string>
+    <string name="friend_unlock_error_connection_lost">The Bluetooth connection was interrupted before a response arrived.</string>
+    <string name="friend_unlock_error_bluetooth_off">Bluetooth is turned off. Turn Bluetooth on and try again.</string>
+    <string name="friend_unlock_error_permission_denied">Bluetooth permission is required to contact your trusted partner.</string>
+    <string name="friend_unlock_error_invalid_response">Received an unexpected response from your partner phone. Please try again.</string>
+    <string name="friend_unlock_error_unknown">Something went wrong while sending the request. Please try again.</string>
+    <string name="friend_unlock_retry">Retry</string>
+    <string name="friend_unlock_cancel">Cancel</string>
+    <string name="friend_unlock_back_to_choices">Back to challenge choices</string>
+
     <plurals name="walking_challenge_steps_remaining">
         <item quantity="one">%1$d step left</item>
         <item quantity="other">%1$d steps left</item>
