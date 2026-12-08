@@ -11,7 +11,9 @@ import kotlinx.coroutines.CoroutineScope
  * Only the trusted partner of US-26 can ask: the Bluetooth address of the phone that connected
  * must be the saved address of the partner. Any other phone, or no partner at all, is refused.
  * For a valid request from the partner, the request is kept in [repository] and [onAccepted]
- * is called (the service shows the notification there).
+ * is called (the service shows the notification there). If [onAccepted] returns false (the user
+ * cannot see the request, for example because the notifications are off), the request is
+ * discarded at once, so the requester does not wait for the timeout.
  *
  * Whatever is refused, the connection is closed and nothing is answered. It never throws,
  * so a broken message or a storage problem cannot crash the service.
@@ -22,7 +24,7 @@ class IncomingRequestHandler(
     private val repository: IncomingUnlockRequestRepository,
     private val trustedPartner: suspend () -> TrustedPartner?,
     private val scope: CoroutineScope,
-    private val onAccepted: (PendingUnlockRequest) -> Unit
+    private val onAccepted: (PendingUnlockRequest) -> Boolean
 ) {
 
     /* Returns true if the request is kept and waits for the answer of the user. */
@@ -44,11 +46,17 @@ class IncomingRequestHandler(
 
             if (result !is ReceiveResult.Accepted) return false
 
-            try {
+            val shown = try {
                 onAccepted(result.request)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                // Nobody can tell the user about this request, so nobody can answer it
+                repository.discard(result.request.payload.requestId)
+                return false
+            }
+
+            if (!shown) {
                 // Nobody can tell the user about this request, so nobody can answer it
                 repository.discard(result.request.payload.requestId)
                 return false

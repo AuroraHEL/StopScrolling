@@ -191,4 +191,24 @@ class IncomingRequestHandlerTest {
         assertTrue(repository.requests.value.isEmpty())
         assertTrue(connection.closed)
     }
+
+    @Test
+    fun whenTheNotificationIsNotShown_theRequestIsDiscarded_andItsConnectionIsClosed() = runBlocking {
+        val silent = IncomingRequestHandler(
+            repository = repository,
+            trustedPartner = { partner },
+            scope = scope,
+            onAccepted = { accepted.add(it); false }
+        )
+        val connection = connection()
+
+        val kept = silent.handle(IncomingRequest(requestLine(), connection))
+        waitForBackgroundWork()
+
+        // The notifier said "false" (notifications off): the requester must not wait for the timeout
+        assertFalse(kept)
+        assertEquals(1, accepted.size)
+        assertTrue(repository.requests.value.isEmpty())
+        assertTrue(connection.closed)
+    }
 }

@@ -13,9 +13,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.example.stopscrolling.usage.UsageMonitorService
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.stopscrolling.friendrequest.PartnerListenerService
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         askNotificationPermission()
+        startPartnerListenerWhenPartnerIsChosen()
         enableEdgeToEdge()
         setContent {
             StopScrollingTheme {
@@ -53,13 +55,26 @@ class MainActivity : ComponentActivity() {
         if (hasUsageStatsPermission(this)) {
             UsageMonitorService.start(this)
         }
+    }
 
-        // US-24: listen for the unlock requests of friends when a trusted partner is chosen.
-        // Starting it again is safe, and it listens again after a Bluetooth problem.
+    /*
+     * US-24: listen for the unlock requests of friends as soon as a trusted partner is chosen.
+     *
+     * The partner is chosen in the Settings screen, inside this same activity, so onResume()
+     * does not run again at that moment. We collect the partner while the activity is resumed:
+     * the service starts right when the partner is saved, and it also starts again at each
+     * resume (for example after Bluetooth is turned on or a permission is granted).
+     * Starting the service again is safe: it does not open a second listener.
+     */
+    private fun startPartnerListenerWhenPartnerIsChosen() {
+        val app = application as StopScrollingApp
         lifecycleScope.launch {
-            val app = application as StopScrollingApp
-            if (app.trustedPartnerRepository.partner.first() != null) {
-                PartnerListenerService.start(this@MainActivity)
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                app.trustedPartnerRepository.partner.collect { partner ->
+                    if (partner != null) {
+                        PartnerListenerService.start(this@MainActivity)
+                    }
+                }
             }
         }
     }
