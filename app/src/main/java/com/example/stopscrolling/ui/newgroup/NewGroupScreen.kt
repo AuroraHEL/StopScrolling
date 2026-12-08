@@ -4,7 +4,6 @@ import android.view.View
 import android.widget.ImageView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -58,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.stopscrolling.R
 import com.example.stopscrolling.data.InstalledApp
 import com.example.stopscrolling.data.LimitType
+import com.example.stopscrolling.ui.components.AppSearchField
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -318,28 +318,38 @@ fun NewGroupScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
+            item {
+                AppSearchField(
+                    query = state.searchQuery,
+                    onQueryChange = viewModel::onSearchQueryChange,
+                    enabled = !state.isLoading
+                )
+            }
+
             if (state.isLoading) {
                 item {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator()
                     }
                 }
+            } else if (state.searchQuery.isNotBlank() && state.visibleApps.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.search_no_results),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(vertical = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
             } else {
-                items(
-                    items = state.apps,
-                    key = { it.packageName }
-                ) { app ->
+                items(items = state.visibleApps, key = { it.packageName }) { app ->
                     AppCheckRow(
                         app = app,
                         checked = app.packageName in state.selectedPackages,
-                        onToggle = {
-                            viewModel.onAppToggle(app.packageName)
-                        }
+                        onToggle = { viewModel.onAppToggle(app.packageName) }
                     )
                 }
             }
