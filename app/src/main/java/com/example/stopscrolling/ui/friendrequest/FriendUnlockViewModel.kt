@@ -60,8 +60,20 @@ class FriendUnlockViewModel(
     private var collectJob: Job? = null
     private var requestJob: Job? = null
 
-    /** Sends an unlock request to the paired partner and observes its lifecycle state. */
+    /** Sends an unlock request to the paired partner unless one is already in progress. */
     fun startRequest() {
+        if (_uiState.value.status == FriendUnlockUiStatus.Waiting) {
+            return
+        }
+        launchRequest()
+    }
+
+    /** Retries sending a fresh unlock request after a timeout or connection failure. */
+    fun retryRequest() {
+        launchRequest()
+    }
+
+    private fun launchRequest() {
         requestJob?.cancel()
         collectJob?.cancel()
 
@@ -81,11 +93,6 @@ class FriendUnlockViewModel(
                 groupName = groupName
             )
         }
-    }
-
-    /** Retries sending a fresh unlock request after a timeout or connection failure. */
-    fun retryRequest() {
-        startRequest()
     }
 
     /** Cancels any active request and state collector, then resets UI state to Idle. */

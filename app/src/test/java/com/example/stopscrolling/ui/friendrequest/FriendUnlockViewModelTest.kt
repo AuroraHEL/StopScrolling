@@ -205,4 +205,36 @@ class FriendUnlockViewModelTest {
             .toUiState(partnerName, groupName, 15)
         assertEquals(FriendUnlockUiStatus.Error(FriendUnlockError.BLUETOOTH_OFF), error.status)
     }
+
+    @Test
+    fun startRequest_whileAlreadyWaiting_ignoresDuplicateCall() = runTest(testDispatcher) {
+        val deferred = CompletableDeferred<FriendUnlockTransportResult>()
+        var sendCount = 0
+        val manager = FriendUnlockRequestManager(
+            transport = object : FriendUnlockTransport {
+                override suspend fun sendUnlockRequest(
+                    partnerAddress: String,
+                    payload: UnlockRequestPayload
+                ): FriendUnlockTransportResult {
+                    sendCount++
+                    return deferred.await()
+                }
+            }
+        )
+        val viewModel = FriendUnlockViewModel(
+            requestManager = manager,
+            partnerName = partnerName,
+            partnerAddress = partnerAddress,
+            groupName = groupName
+        )
+
+        viewModel.startRequest()
+        runCurrent()
+        viewModel.startRequest()
+        runCurrent()
+
+        assertEquals(1, sendCount)
+        deferred.complete(FriendUnlockTransportResult.Response(UnlockResponse.Denied("ignored")))
+        advanceUntilIdle()
+    }
 }
