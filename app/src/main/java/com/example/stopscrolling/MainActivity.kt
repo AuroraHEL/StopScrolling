@@ -13,6 +13,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.example.stopscrolling.usage.UsageMonitorService
 import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import com.example.stopscrolling.friendrequest.PartnerListenerService
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -48,6 +52,15 @@ class MainActivity : ComponentActivity() {
         // Starting it again is safe: the service does not start a second loop.
         if (hasUsageStatsPermission(this)) {
             UsageMonitorService.start(this)
+        }
+
+        // US-24: listen for the unlock requests of friends when a trusted partner is chosen.
+        // Starting it again is safe, and it listens again after a Bluetooth problem.
+        lifecycleScope.launch {
+            val app = application as StopScrollingApp
+            if (app.trustedPartnerRepository.partner.first() != null) {
+                PartnerListenerService.start(this@MainActivity)
+            }
         }
     }
 

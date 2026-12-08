@@ -71,6 +71,13 @@
 
         </activity>
 
+        <!-- US-24: listens for the unlock requests of friends over Bluetooth.
+             connectedDevice is the foreground service type for a Bluetooth connection. -->
+        <service
+            android:name=".friendrequest.PartnerListenerService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
         <!-- US-24: the screen where the user approves or denies the request of a friend -->
         <activity
             android:name=".ui.approval.ApprovalActivity"
