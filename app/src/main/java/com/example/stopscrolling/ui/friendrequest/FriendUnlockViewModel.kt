@@ -1,7 +1,10 @@
 package com.example.stopscrolling.ui.friendrequest
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.stopscrolling.friendrequest.FriendUnlockConfig
 import com.example.stopscrolling.friendrequest.FriendUnlockError
 import com.example.stopscrolling.friendrequest.FriendUnlockRequestManager
@@ -36,23 +39,22 @@ data class FriendUnlockUiState(
 /**
  * Coordinates [FriendUnlockRequestManager] with [FriendUnlockScreen] (US-23 / US-25).
  *
- * Hosted inside the WindowManager soft-limit overlay (where [onCleared] is not invoked),
- * so both the state collector and the active request coroutine are explicitly cancelled
- * inside [cancelRequest] when the user cancels or the composable leaves composition.
+ * When created via [factory] inside a [androidx.lifecycle.ViewModelStoreOwner] such as
+ * OverlayHost, [onCleared] cancels any active request and state collector when the store
+ * is cleared. [cancelRequest] also performs explicit cleanup when the user cancels or
+ * when the composable leaves composition (for example if instantiated with `remember`).
  */
 class FriendUnlockViewModel(
     private val requestManager: FriendUnlockRequestManager,
     private val partnerName: String,
     private val partnerAddress: String,
-    private val groupName: String,
-    private val extensionMinutes: Int = FriendUnlockConfig.REQUESTED_EXTENSION_MINUTES
+    private val groupName: String
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         requestManager.state.value.toUiState(
             partnerName = partnerName,
-            groupName = groupName,
-            extensionMinutes = extensionMinutes
+            groupName = groupName
         )
     )
     val uiState: StateFlow<FriendUnlockUiState> = _uiState.asStateFlow()
@@ -73,28 +75,6 @@ class FriendUnlockViewModel(
         launchRequest()
     }
 
-    private fun launchRequest() {
-        requestJob?.cancel()
-        collectJob?.cancel()
-
-        collectJob = viewModelScope.launch {
-            requestManager.state.collect { managerState ->
-                _uiState.value = managerState.toUiState(
-                    partnerName = partnerName,
-                    groupName = groupName,
-                    extensionMinutes = extensionMinutes
-                )
-            }
-        }
-
-        requestJob = viewModelScope.launch {
-            requestManager.sendRequest(
-                partnerAddress = partnerAddress,
-                groupName = groupName
-            )
-        }
-    }
-
     /** Cancels any active request and state collector, then resets UI state to Idle. */
     fun cancelRequest() {
         requestJob?.cancel()
@@ -104,8 +84,7 @@ class FriendUnlockViewModel(
         requestManager.reset()
         _uiState.value = FriendUnlockState.Idle.toUiState(
             partnerName = partnerName,
-            groupName = groupName,
-            extensionMinutes = extensionMinutes
+            groupName = groupName
         )
     }
 
@@ -129,12 +108,50 @@ class FriendUnlockViewModel(
         requestManager.reset()
         super.onCleared()
     }
+
+    private fun launchRequest() {
+        requestJob?.cancel()
+        collectJob?.cancel()
+
+        collectJob = viewModelScope.launch {
+            requestManager.state.collect { managerState ->
+                _uiState.value = managerState.toUiState(
+                    partnerName = partnerName,
+                    groupName = groupName
+                )
+            }
+        }
+
+        requestJob = viewModelScope.launch {
+            requestManager.sendRequest(
+                partnerAddress = partnerAddress,
+                groupName = groupName
+            )
+        }
+    }
+
+    companion object {
+        fun factory(
+            requestManager: FriendUnlockRequestManager,
+            partnerName: String,
+            partnerAddress: String,
+            groupName: String
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                FriendUnlockViewModel(
+                    requestManager = requestManager,
+                    partnerName = partnerName,
+                    partnerAddress = partnerAddress,
+                    groupName = groupName
+                )
+            }
+        }
+    }
 }
 
 internal fun FriendUnlockState.toUiState(
     partnerName: String,
-    groupName: String,
-    extensionMinutes: Int = FriendUnlockConfig.REQUESTED_EXTENSION_MINUTES
+    groupName: String
 ): FriendUnlockUiState {
     val status = when (this) {
         FriendUnlockState.Idle -> FriendUnlockUiStatus.Idle
@@ -146,7 +163,7 @@ internal fun FriendUnlockState.toUiState(
     return FriendUnlockUiState(
         partnerName = partnerName,
         groupName = groupName,
-        extensionMinutes = extensionMinutes,
+        extensionMinutes = FriendUnlockConfig.REQUESTED_EXTENSION_MINUTES,
         status = status
     )
 }
