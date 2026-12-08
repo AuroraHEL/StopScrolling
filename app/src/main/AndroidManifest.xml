@@ -71,6 +71,14 @@
 
         </activity>
 
+        <!-- US-24: the screen where the user approves or denies the request of a friend -->
+        <activity
+            android:name=".ui.approval.ApprovalActivity"
+            android:exported="false"
+            android:label="@string/approval_title"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.StopScrolling" />
+
         <service
             android:name=".usage.UsageMonitorService"
             android:exported="false"
