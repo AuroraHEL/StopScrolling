@@ -204,6 +204,26 @@
     <string name="weekday_full_sun">Sunday</string>
 
 
+    <!-- Trusted partner (US-26) -->
+    <string name="partner_title">Trusted partner</string>
+    <string name="partner_description">Choose a paired phone that can approve your unlock requests. Pair the phone first in the Bluetooth settings of Android.</string>
+    <string name="partner_none">No partner chosen yet.</string>
+    <string name="partner_current">Your partner: %1$s</string>
+    <string name="partner_remove">Remove partner</string>
+    <string name="partner_list_title">Paired phones</string>
+    <string name="partner_choose">Choose</string>
+    <string name="partner_choose_description">Choose %1$s as your partner</string>
+    <string name="partner_selected">Selected</string>
+    <string name="partner_not_supported">This phone has no Bluetooth, so you cannot choose a partner.</string>
+    <string name="partner_permission_needed">StopScrolling needs the Bluetooth permission to show your paired phones.</string>
+    <string name="partner_permission_denied">Permission denied. You cannot choose a partner without it, but the rest of the app still works.</string>
+    <string name="partner_permission_dialog_title">Allow Bluetooth access?</string>
+    <string name="partner_permission_dialog_message">To show your paired phones, Android asks for access to nearby devices. StopScrolling only uses it to talk to your partner. It does not look for other devices.</string>
+    <string name="partner_bluetooth_off">Bluetooth is turned off. Turn it on to choose a partner.</string>
+    <string name="partner_no_paired">No paired phones found. Pair your partner\'s phone in the Bluetooth settings, then come back here.</string>
+    <string name="partner_open_bluetooth_settings">Open Bluetooth settings</string>
+    <string name="partner_save_error">Could not save your choice. Please try again.</string>
+
     <!-- Walking challenge screen (US-20) -->
     <string name="walking_challenge_title">Walk to unlock more time</string>
     <string name="walking_challenge_subtitle">Walk %1$d steps with your phone to unlock 15 extra minutes.</string>
