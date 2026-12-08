@@ -130,11 +130,21 @@ fun PartnerSection(viewModel: PartnerViewModel) {
                 onClick = { openBluetoothSettings(context) }
             )
 
-            PartnerPickerStatus.READY -> PairedDevicesList(
-                devices = uiState.pairedDevices,
-                selectedAddress = uiState.partner?.address,
-                onChoose = viewModel::choosePartner
-            )
+            // Most phones already have other Bluetooth devices paired, so the list is shown
+            // at once. The button is always there to pair the partner's phone.
+            PartnerPickerStatus.READY -> {
+                PairedDevicesList(
+                    devices = uiState.pairedDevices,
+                    selectedAddress = uiState.partner?.address,
+                    onChoose = viewModel::choosePartner
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(onClick = { openBluetoothSettings(context) }) {
+                    Text(stringResource(R.string.partner_open_bluetooth_settings))
+                }
+            }
         }
 
         if (uiState.hasError) {

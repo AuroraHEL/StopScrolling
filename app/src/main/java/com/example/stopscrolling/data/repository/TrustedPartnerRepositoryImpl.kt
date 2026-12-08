@@ -33,7 +33,7 @@ class TrustedPartnerRepositoryImpl(
 
     /*
      * Reads the saved partner. Without an address there is no partner.
-     * If the name is missing, the address is shown instead.
+     * If the name is missing or empty, the address is shown instead.
      */
     override val partner: Flow<TrustedPartner?> =
         dataStore.data.map { saved ->
@@ -43,7 +43,7 @@ class TrustedPartnerRepositoryImpl(
                 null
             } else {
                 TrustedPartner(
-                    name = saved[PARTNER_NAME] ?: address,
+                    name = saved[PARTNER_NAME]?.takeIf { it.isNotBlank() } ?: address,
                     address = address
                 )
             }

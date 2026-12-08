@@ -94,6 +94,22 @@ class TrustedPartnerRepositoryTest {
     }
 
     @Test
+    fun `an empty name falls back to the address`() = runBlocking {
+        val dataStore = createDataStore()
+        val repository = TrustedPartnerRepositoryImpl(dataStore)
+
+        dataStore.edit {
+            it[stringPreferencesKey("partner_name")] = ""
+            it[stringPreferencesKey("partner_address")] = "AA:AA:AA:AA:AA:04"
+        }
+
+        assertEquals(
+            TrustedPartner(name = "AA:AA:AA:AA:AA:04", address = "AA:AA:AA:AA:AA:04"),
+            repository.partner.first()
+        )
+    }
+
+    @Test
     fun `a blank address means there is no partner`() = runBlocking {
         val dataStore = createDataStore()
         val repository = TrustedPartnerRepositoryImpl(dataStore)

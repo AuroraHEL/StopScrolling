@@ -44,7 +44,8 @@ class AndroidPairedDevices(
                 .orEmpty()
                 .map { device ->
                     PairedDevice(
-                        name = device.name ?: device.address,
+                        // A phone can have no name or an empty name: show the address instead
+                        name = device.name?.takeIf { it.isNotBlank() } ?: device.address,
                         address = device.address
                     )
                 }
