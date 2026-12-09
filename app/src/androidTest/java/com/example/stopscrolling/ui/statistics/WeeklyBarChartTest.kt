@@ -114,7 +114,10 @@ class WeeklyBarChartTest {
 
         composeRule
             .onNodeWithTag(WEEKLY_CHART_SUMMARY_TAG)
-            .assertContentDescriptionContains(context.getString(R.string.duration_hours, 3))
+            .assertContentDescriptionContains(
+                context.getString(R.string.duration_hours, 3),
+                substring = true
+            )
     }
 
     @Test

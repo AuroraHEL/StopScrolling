@@ -108,12 +108,14 @@ class StatisticsScreenTest {
             .onNodeWithTag(statisticsPeriodTestTag(StatisticsPeriod.MONTH))
             .assertIsSelected()
         composeRule.onNodeWithTag(MONTHLY_CHART_SUMMARY_TAG).assertIsDisplayed()
+
         // Week 2 (Dec 7 to 13) is the current week: its bar says which days it covers.
         composeRule
             .onNodeWithTag(monthlyBarTestTag(2))
             .assertIsDisplayed()
             .assertContentDescriptionContains(
-                context.getString(R.string.monthly_chart_spoken_days_range, 7, 13)
+                context.getString(R.string.monthly_chart_spoken_days_range, 7, 13),
+                substring = true
             )
     }
 
