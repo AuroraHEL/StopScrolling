@@ -2,7 +2,10 @@ package com.example.stopscrolling.ui.onboarding
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.test.filters.SdkSuppress
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.stopscrolling.R
@@ -20,7 +23,7 @@ import org.junit.runner.RunWith
 class WelcomeTutorialScreenTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val context =
         InstrumentationRegistry.getInstrumentation().targetContext
@@ -331,6 +334,29 @@ class WelcomeTutorialScreenTest {
                 text(R.string.tutorial_get_started_description)
             )
             .assertHasClickAction()
+    }
+
+    // Run Android Accessibility Test Framework checks on all three pages.
+    @OptIn(ExperimentalTestApi::class)
+    @SdkSuppress(minSdkVersion = 34)
+    @Test
+    fun tutorialPages_passAutomatedAccessibilityChecks() {
+        composeRule.enableAccessibilityChecks()
+        launchTutorial(FakeTutorialRepository())
+
+        assertPage(R.string.tutorial_groups_title, 1)
+        clickNext()
+
+        assertPage(R.string.tutorial_challenges_title, 2)
+        clickNext()
+
+        assertPage(R.string.tutorial_insights_title, 3)
+        composeRule
+            .onNodeWithContentDescription(
+                text(R.string.tutorial_get_started_description)
+            )
+            .performScrollTo()
+            .performClick()
     }
 
     // Fake repository for isolated UI testing.

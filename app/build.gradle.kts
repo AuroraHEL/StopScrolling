@@ -75,6 +75,17 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 
+    // PC-04: Automated Accessibility Testing
+    androidTestImplementation(libs.androidx.compose.ui.test.accessibility)
+
+// PC-04: Align app and Android test dependency versions
+    debugImplementation("androidx.concurrent:concurrent-futures:1.2.0")
+    debugImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+    debugImplementation(platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1"))
+    debugImplementation("com.google.guava:guava:31.0.1-android")
+    debugImplementation("com.google.errorprone:error_prone_annotations:2.30.0")
+    debugImplementation("org.checkerframework:checker-qual:3.22.1")
+
     // Debug
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
