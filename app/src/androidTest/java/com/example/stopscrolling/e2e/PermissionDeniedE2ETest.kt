@@ -63,16 +63,10 @@ class PermissionDeniedE2ETest {
             walkingGranted = walkingGranted
         )
 
-        // Simulate both challenges being implemented
-        // until US-20 is integrated into the main branch.
         val availableChallenges =
             ChallengeRegistry.availableChallenges(
                 preferences = preferences,
-                isPermissionGranted = checker::isGranted,
-                implemented = setOf(
-                    ChallengeType.MATH,
-                    ChallengeType.WALKING
-                )
+                isPermissionGranted = checker::isGranted
             )
 
         composeRule.setContent {

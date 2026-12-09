@@ -15,6 +15,8 @@ import com.example.stopscrolling.challenge.ChallengeType
 import com.example.stopscrolling.data.CapabilityPreferences
 import com.example.stopscrolling.data.LimitType
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepository
+import com.example.stopscrolling.ui.onboarding.CAPABILITY_MATH_SWITCH_TAG
+import com.example.stopscrolling.ui.onboarding.CAPABILITY_WALK_SWITCH_TAG
 import com.example.stopscrolling.ui.onboarding.CapabilitySelectionScreen
 import com.example.stopscrolling.ui.onboarding.CapabilitySelectionViewModel
 import com.example.stopscrolling.ui.overlay.OverlayContent
@@ -45,6 +47,9 @@ class OnboardingCapabilitiesE2ETest {
         override val isOnboardingCompleted =
             MutableStateFlow(false)
 
+        override val isTutorialCompleted =
+            MutableStateFlow(false)
+
         override suspend fun updatePreferences(
             preferences: CapabilityPreferences
         ) {
@@ -56,6 +61,10 @@ class OnboardingCapabilitiesE2ETest {
         ) {
             this.preferences.value = preferences
             isOnboardingCompleted.value = true
+        }
+
+        override suspend fun completeTutorial() {
+            isTutorialCompleted.value = true
         }
     }
 
@@ -129,7 +138,7 @@ class OnboardingCapabilitiesE2ETest {
         launchFlow(repository)
 
         // Disable walking, leaving math enabled.
-        composeRule.onAllNodes(isToggleable())[0]
+        composeRule.onNodeWithTag(CAPABILITY_WALK_SWITCH_TAG)
             .performScrollTo()
             .performClick()
             .assertIsOff()
@@ -173,13 +182,13 @@ class OnboardingCapabilitiesE2ETest {
         launchFlow(repository)
 
         // Disable walking.
-        composeRule.onAllNodes(isToggleable())[0]
+        composeRule.onNodeWithTag(CAPABILITY_WALK_SWITCH_TAG)
             .performScrollTo()
             .performClick()
             .assertIsOff()
 
         // Attempt to disable the remaining math challenge.
-        composeRule.onAllNodes(isToggleable())[1]
+        composeRule.onNodeWithTag(CAPABILITY_MATH_SWITCH_TAG)
             .performScrollTo()
             .performClick()
             .assertIsOn()
