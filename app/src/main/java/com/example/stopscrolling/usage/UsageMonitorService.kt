@@ -45,6 +45,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.example.stopscrolling.notification.HardLimitWarningNotifier
 import com.example.stopscrolling.data.LimitType
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.stopscrolling.bluetooth.AndroidRfcommConnector
+import com.example.stopscrolling.bluetooth.RfcommClient
+import com.example.stopscrolling.data.TrustedPartner
+import com.example.stopscrolling.friendrequest.FriendUnlockRequestManager
+import com.example.stopscrolling.friendrequest.RfcommFriendUnlockTransport
+import com.example.stopscrolling.permission.BluetoothPermissionChecker
+import com.example.stopscrolling.ui.friendrequest.FriendUnlockContainer
+import com.example.stopscrolling.ui.friendrequest.FriendUnlockViewModel
 
 /*
  * Foreground service that checks which app is on the screen.
@@ -482,6 +491,14 @@ class UsageMonitorService : Service() {
                 emptyList()
             }
 
+        // US-23: read trusted partner and Bluetooth permission off the main thread
+        val trustedPartner =
+            if (decision != null && decision.group.limitType == LimitType.SOFT) {
+                loadTrustedPartnerForOverlay()
+            } else {
+                null
+            }
+
         withContext(Dispatchers.Main) {
 
             if (decision == null) {
@@ -490,7 +507,7 @@ class UsageMonitorService : Service() {
 
             } else {
 
-                showOverlayNow(decision, availableChallenges)
+                showOverlayNow(decision, availableChallenges, trustedPartner)
             }
         }
 
@@ -533,9 +550,32 @@ class UsageMonitorService : Service() {
         )
     }
 
+    /**
+     * US-23: returns the saved trusted partner only when one is configured and Bluetooth
+     * permissions are granted; otherwise returns null so the "Ask a trusted friend" option
+     * stays hidden on the soft limit overlay.
+     */
+    private suspend fun loadTrustedPartnerForOverlay(): TrustedPartner? {
+        val permissionChecker = BluetoothPermissionChecker.from(this)
+        if (!permissionChecker.canUseBluetooth()) {
+            return null
+        }
+
+        val app = application as StopScrollingApp
+        return try {
+            app.trustedPartnerRepository.partner.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot read the trusted partner", e)
+            null
+        }
+    }
+
     private fun showOverlayNow(
         decision: BlockDecision,
-        availableChallenges: List<ChallengeType>
+        availableChallenges: List<ChallengeType>,
+        trustedPartner: TrustedPartner? = null
     ) {
 
         val group = decision.group
@@ -605,6 +645,42 @@ class UsageMonitorService : Service() {
                                     }
                                 )
                             }
+                        }
+                    },
+                    friendUnlockContent = trustedPartner?.let { partner ->
+                        { onApproved, onCancel ->
+                            val friendFactory = remember(
+                                request.groupId,
+                                request.limitKind,
+                                partner.address
+                            ) {
+                                FriendUnlockViewModel.factory(
+                                    requestManager = FriendUnlockRequestManager(
+                                        transport = RfcommFriendUnlockTransport(
+                                            client = RfcommClient(
+                                                connector = AndroidRfcommConnector.from(applicationContext)
+                                            )
+                                        )
+                                    ),
+                                    partnerName = partner.name,
+                                    partnerAddress = partner.address,
+                                    groupName = request.groupName
+                                )
+                            }
+                            val friendViewModel: FriendUnlockViewModel = viewModel(
+                                key = "friend_unlock_${request.groupId}_${request.limitKind}_${partner.address}",
+                                factory = friendFactory
+                            )
+                            FriendUnlockContainer(
+                                viewModel = friendViewModel,
+                                onCancel = onCancel,
+                                onApproved = {
+                                    grantSoftLimitExtension(
+                                        groupId = request.groupId,
+                                        onSolved = onApproved
+                                    )
+                                }
+                            )
                         }
                     }
                 )
