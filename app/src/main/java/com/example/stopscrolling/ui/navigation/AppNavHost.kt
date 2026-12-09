@@ -40,6 +40,7 @@ import com.example.stopscrolling.ui.onboarding.CapabilitySelectionScreen
 import com.example.stopscrolling.ui.onboarding.CapabilitySelectionViewModel
 import com.example.stopscrolling.ui.onboarding.WelcomeTutorialScreen
 import com.example.stopscrolling.ui.onboarding.WelcomeTutorialViewModel
+import com.example.stopscrolling.ui.settings.PartnerViewModel
 import com.example.stopscrolling.ui.settings.SettingsScreen
 import com.example.stopscrolling.ui.settings.SettingsViewModel
 import com.example.stopscrolling.ui.statistics.StatisticsScreen
@@ -256,8 +257,13 @@ fun AppNavHost(
             val viewModel: SettingsViewModel =
                 viewModel(factory = SettingsViewModel.Factory)
 
+            // US-26: trusted partner section of the settings
+            val partnerViewModel: PartnerViewModel =
+                viewModel(factory = PartnerViewModel.Factory)
+
             SettingsScreen(
                 viewModel = viewModel,
+                partnerViewModel = partnerViewModel,
                 onBack = {
                     navController.popBackStack()
                 }

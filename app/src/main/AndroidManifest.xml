@@ -29,6 +29,23 @@
     -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
+    <!--
+        US-26: Bluetooth partner (Classic Bluetooth, RFCOMM).
+        BLUETOOTH is a normal permission only up to Android 11.
+        BLUETOOTH_CONNECT is asked at runtime from Android 12 (see BluetoothPermissions).
+        We never scan for devices, so we do not need BLUETOOTH_SCAN or the location.
+    -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
+    <!-- The app still works on a phone without Bluetooth: it shows a message instead -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+
     <application
         android:name=".StopScrollingApp"
         android:allowBackup="true"
