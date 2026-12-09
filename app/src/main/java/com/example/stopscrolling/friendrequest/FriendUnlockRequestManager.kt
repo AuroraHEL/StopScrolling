@@ -74,7 +74,10 @@ class FriendUnlockRequestManager(
                 )
             }
         } catch (e: CancellationException) {
-            _state.value = FriendUnlockState.Idle
+            val current = _state.value
+            if (current is FriendUnlockState.WaitingForResponse && current.requestId == requestId) {
+                _state.value = FriendUnlockState.Idle
+            }
             throw e
         } catch (e: Exception) {
             FriendUnlockTransportResult.Failure(

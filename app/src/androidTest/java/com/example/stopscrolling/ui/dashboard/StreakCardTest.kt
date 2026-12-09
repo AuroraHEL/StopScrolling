@@ -1,8 +1,11 @@
 package com.example.stopscrolling.ui.dashboard
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,7 +28,7 @@ class StreakCardTest {
         context.resources.getQuantityString(R.plurals.streak_days, count, count)
 
     @Test
-    fun showsTheStreakInDays_andTheIconHasAContentDescription() {
+    fun showsTheStreakInDays_andTheTitleHasHeadingSemantics() {
         composeRule.setContent {
             StopScrollingTheme {
                 StreakCard(
@@ -35,14 +38,40 @@ class StreakCardTest {
             }
         }
 
-        composeRule.onNodeWithText(context.getString(R.string.streak_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(days(3)).assertIsDisplayed()
         composeRule
-            .onNodeWithContentDescription(
-                context.getString(R.string.streak_icon_description),
+            .onNodeWithText(
+                context.getString(R.string.streak_title),
                 useUnmergedTree = true
             )
             .assertIsDisplayed()
+            .assert(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+            )
+
+        composeRule
+            .onNodeWithText(days(3))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun decorativeIcon_hasNoRedundantContentDescription() {
+        composeRule.setContent {
+            StopScrollingTheme {
+                StreakCard(
+                    state = StreakUiState(streakDays = 3, isLoading = false),
+                    hasGroups = true
+                )
+            }
+        }
+
+        composeRule
+            .onAllNodes(
+                SemanticsMatcher.keyIsDefined(
+                    SemanticsProperties.ContentDescription
+                ),
+                useUnmergedTree = true
+            )
+            .assertCountEquals(0)
     }
 
     @Test
@@ -108,6 +137,8 @@ class StreakCardTest {
             }
         }
 
-        composeRule.onNodeWithText(context.getString(R.string.streak_loading)).assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(R.string.streak_loading))
+            .assertIsDisplayed()
     }
 }

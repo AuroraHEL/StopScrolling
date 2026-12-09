@@ -23,11 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,11 +38,14 @@ import com.example.stopscrolling.ui.theme.StopScrollingTheme
 /** Minutes granted by one extension (US-19 uses the same value). */
 const val EXTENSION_MINUTES = 15
 
+internal const val SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG = "soft_limit_ask_friend_button"
+
 /**
  * Lock screen shown when a soft limit is reached (US-18).
- * [onRequestExtension] is called when the user wants more time:
- * the caller shows the challenge (US-19).
- * [onGoHome] is the "stop here" choice.
+ * [onRequestExtension] is called when the user wants more time: the caller
+ * shows the challenge (US-19). [onGoHome] is the "stop here" choice.
+ * [onAskFriend] shows the "Ask a trusted friend" button when a partner is configured
+ * and Bluetooth permissions are granted (US-23).
  */
 @Composable
 fun SoftLimitScreen(
@@ -55,7 +57,8 @@ fun SoftLimitScreen(
     modifier: Modifier = Modifier,
     extensionMinutes: Int = EXTENSION_MINUTES,
     // US-13: says if the daily or the weekly limit was reached
-    limitKind: LimitKind = LimitKind.DAILY
+    limitKind: LimitKind = LimitKind.DAILY,
+    onAskFriend: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -65,27 +68,18 @@ fun SoftLimitScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
-                // PC-03: Keep both actions reachable
-                // at large accessibility font sizes.
                 .verticalScroll(rememberScrollState())
-                .padding(
-                    horizontal = 24.dp,
-                    vertical = 32.dp
-                ),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Decorative icon: the heading and message
-            // already describe the soft-limit warning.
             Icon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = null,
                 modifier = Modifier.size(72.dp),
                 tint = MaterialTheme.colorScheme.tertiary
             )
-
             Spacer(Modifier.height(24.dp))
-
             Text(
                 text = stringResource(
                     if (limitKind == LimitKind.WEEKLY) {
@@ -98,15 +92,9 @@ fun SoftLimitScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics {
-                        heading()
-                    }
+                    .semantics { heading() }
             )
-
             Spacer(Modifier.height(12.dp))
-
-            // PC-03: Expose changes to the limit message
-            // through a polite accessibility live region.
             Text(
                 text = stringResource(
                     if (limitKind == LimitKind.WEEKLY) {
@@ -120,34 +108,22 @@ fun SoftLimitScreen(
                 ),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        liveRegion = LiveRegionMode.Polite
-                    }
+                modifier = Modifier.fillMaxWidth()
             )
-
             Spacer(Modifier.height(32.dp))
-
             Button(
                 onClick = onGoHome,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
                     text = stringResource(R.string.overlay_go_home),
                     textAlign = TextAlign.Center
                 )
             }
-
             Spacer(Modifier.height(12.dp))
-
             OutlinedButton(
                 onClick = onRequestExtension,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
                     text = pluralStringResource(
@@ -158,11 +134,24 @@ fun SoftLimitScreen(
                     textAlign = TextAlign.Center
                 )
             }
+            if (onAskFriend != null) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onAskFriend,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag(SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG)
+                ) {
+                    Text(
+                        text = stringResource(R.string.friend_unlock_title),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
     }
 }
-
-// ---------- Previews ----------
 
 @Preview(showBackground = true)
 @Composable
@@ -173,12 +162,12 @@ private fun SoftLimitScreenPreview() {
             usedMinutes = 65,
             limitMinutes = 60,
             onRequestExtension = {},
-            onGoHome = {}
+            onGoHome = {},
+            onAskFriend = {}
         )
     }
 }
 
-// PC-03: Preview the weekly soft-limit state.
 @Preview(
     name = "Weekly Soft Limit",
     showBackground = true
@@ -192,12 +181,12 @@ private fun SoftLimitScreenWeeklyPreview() {
             limitMinutes = 600,
             onRequestExtension = {},
             onGoHome = {},
-            limitKind = LimitKind.WEEKLY
+            limitKind = LimitKind.WEEKLY,
+            onAskFriend = {}
         )
     }
 }
 
-// PC-03: Inspect layout at 200% font scaling.
 @Preview(
     name = "Large Font - 200%",
     showBackground = true,
@@ -213,7 +202,8 @@ private fun SoftLimitScreenLargeFontPreview() {
             usedMinutes = 65,
             limitMinutes = 60,
             onRequestExtension = {},
-            onGoHome = {}
+            onGoHome = {},
+            onAskFriend = {}
         )
     }
 }

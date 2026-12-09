@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- US-24: service that listens for friend requests, and their notifications
+     (in its own file to avoid merge conflicts in strings.xml) -->
+<resources>
+    <string name="partner_listener_channel_name">Listening for friend requests</string>
+    <string name="partner_listener_channel_description">Shows that this phone is ready to receive requests for more time from a friend.</string>
+    <string name="partner_listener_notification_title">Ready for friend requests</string>
+    <string name="partner_listener_notification_text">A friend can ask you for extra time over Bluetooth.</string>
+    <string name="partner_listener_notification_text_failed">Not listening. Turn Bluetooth on, then open StopScrolling.</string>
+
+    <string name="partner_request_channel_name">Friend requests</string>
+    <string name="partner_request_channel_description">A friend asks you to approve or deny more time on their phone.</string>
+    <string name="partner_request_notification_title">%1$s asks for more time</string>
+    <string name="partner_request_notification_title_unknown">A friend asks for more time</string>
+    <string name="partner_request_notification_text">Group \"%1$s\", +%2$d min. Tap to answer.</string>
+</resources>

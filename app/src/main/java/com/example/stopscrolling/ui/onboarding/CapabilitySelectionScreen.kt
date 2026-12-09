@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -19,6 +20,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.stopscrolling.R
+
+const val CAPABILITY_WALK_SWITCH_TAG = "capability_walk_switch"
+const val CAPABILITY_MATH_SWITCH_TAG = "capability_math_switch"
 
 @Composable
 fun CapabilitySelectionScreen(
@@ -54,7 +58,6 @@ fun CapabilitySelectionScreen(
                 }
             )
         }
-
         return
     }
 
@@ -67,9 +70,7 @@ fun CapabilitySelectionScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = stringResource(
-                R.string.capability_selection_title
-            ),
+            text = stringResource(R.string.capability_selection_title),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics {
                 heading()
@@ -79,9 +80,7 @@ fun CapabilitySelectionScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = stringResource(
-                R.string.capability_selection_description
-            ),
+            text = stringResource(R.string.capability_selection_description),
             style = MaterialTheme.typography.bodyLarge
         )
 
@@ -89,36 +88,30 @@ fun CapabilitySelectionScreen(
 
         CapabilityOption(
             title = stringResource(R.string.capability_can_walk),
-            description = stringResource(
-                R.string.capability_walk_description
-            ),
+            description = stringResource(R.string.capability_walk_description),
             checked = uiState.preferences.canWalk,
             enabled = !uiState.isSaving,
-            onCheckedChange = viewModel::setCanWalk
+            onCheckedChange = viewModel::setCanWalk,
+            switchModifier = Modifier.testTag(CAPABILITY_WALK_SWITCH_TAG)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         CapabilityOption(
-            title = stringResource(
-                R.string.capability_can_do_math
-            ),
-            description = stringResource(
-                R.string.capability_math_description
-            ),
+            title = stringResource(R.string.capability_can_do_math),
+            description = stringResource(R.string.capability_math_description),
             checked = uiState.preferences.canDoMentalArithmetic,
             enabled = !uiState.isSaving,
-            onCheckedChange = viewModel::setCanDoMentalArithmetic
+            onCheckedChange = viewModel::setCanDoMentalArithmetic,
+            switchModifier = Modifier.testTag(CAPABILITY_MATH_SWITCH_TAG)
         )
 
         if (uiState.showNoChallengeMessage) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Announce validation messages to screen readers.
+            // Read by screen readers as soon as it appears
             Text(
-                text = stringResource(
-                    R.string.capability_at_least_one
-                ),
+                text = stringResource(R.string.capability_at_least_one),
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics {
                     liveRegion = LiveRegionMode.Polite
@@ -129,9 +122,7 @@ fun CapabilitySelectionScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = stringResource(
-                R.string.capability_change_later
-            ),
+            text = stringResource(R.string.capability_change_later),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -151,9 +142,7 @@ fun CapabilitySelectionScreen(
                 onClick = viewModel::loadPreferences,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(
-                    stringResource(R.string.capability_retry)
-                )
+                Text(stringResource(R.string.capability_retry))
             }
         }
 
@@ -185,31 +174,28 @@ fun CapabilitySelectionScreen(
                     )
                 }
             } else {
-                Text(
-                    stringResource(R.string.capability_continue)
-                )
+                Text(stringResource(R.string.capability_continue))
             }
         }
     }
 }
 
-/**
- * One accessible capability card with a switch.
- * Also used by the Settings screen.
- */
+/** One accessible capability card with a switch. Also used by the Settings screen. */
 @Composable
 internal fun CapabilityOption(
     title: String,
     description: String,
     checked: Boolean,
     enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
 ) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
+                .then(switchModifier)
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .toggleable(

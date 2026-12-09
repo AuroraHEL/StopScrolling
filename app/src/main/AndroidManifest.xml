@@ -29,6 +29,23 @@
     -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
+    <!--
+        US-26: Bluetooth partner (Classic Bluetooth, RFCOMM).
+        BLUETOOTH is a normal permission only up to Android 11.
+        BLUETOOTH_CONNECT is asked at runtime from Android 12 (see BluetoothPermissions).
+        We never scan for devices, so we do not need BLUETOOTH_SCAN or the location.
+    -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
+    <!-- The app still works on a phone without Bluetooth: it shows a message instead -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+
     <application
         android:name=".StopScrollingApp"
         android:allowBackup="true"
@@ -53,6 +70,21 @@
             </intent-filter>
 
         </activity>
+
+        <!-- US-24: listens for the unlock requests of friends over Bluetooth.
+             connectedDevice is the foreground service type for a Bluetooth connection. -->
+        <service
+            android:name=".friendrequest.PartnerListenerService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- US-24: the screen where the user approves or denies the request of a friend -->
+        <activity
+            android:name=".ui.approval.ApprovalActivity"
+            android:exported="false"
+            android:label="@string/approval_title"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.StopScrolling" />
 
         <service
             android:name=".usage.UsageMonitorService"
