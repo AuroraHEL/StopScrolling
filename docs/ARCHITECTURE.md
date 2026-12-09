@@ -384,18 +384,22 @@ When the service stops, the requests that wait are closed (`closeAll`) and their
 
 Unit tests are grouped by package (`bluetooth`, `challenge`, `data`, `friendrequest`, `pedometer`, `permission`, `ui`, `usage`, `util`). In Android Studio: right-click the folder `app/src/test/java/com/example/stopscrolling` and run the tests.
 
-## Status of the integration points
+## Demo data (PC-06)
 
-*Written on 9 December 2026, from the state of the `main` branch. Update this list when the code changes.*
+The package `demo` and a section at the end of the settings fill the app with sample data for the live presentation. A button loads 35 days of sample usage (always the same, nothing is random) and two sample groups, so the statistics and the streak look good on the day of the demo.
 
-- **Walking challenge (US-20):** done. `ChallengeType.WALKING` is in `ChallengeRegistry.implemented` and the overlay draws its screen, so the user can win +15 minutes by walking.
-- **Welcome tutorial (US-01):** done. `welcome_tutorial` is the start destination of `AppNavHost`.
-- **Partner phone (US-24):** done. `MainActivity` starts `PartnerListenerService` when a trusted partner is chosen, a valid request from the partner shows a notification, and `ApprovalActivity` sends the answer.
-- **Phone that asks (US-23, US-25): not connected yet.** `FriendUnlockRequestManager`, `FriendUnlockViewModel` and `FriendUnlockScreen` are in the code and have tests, but two parts are missing. First, no class implements `FriendUnlockTransport` in the app (it should call `RfcommClient`, write the request with `UnlockMessageCodec` and read the answer). Second, no route and no overlay screen opens `FriendUnlockScreen`, and nothing calls `TimeExtensionRepository.grantExtension` when the partner approves. So today a user cannot send an unlock request from the app.
-- **Two-phone test:** `AndroidRfcomm.kt` and `PartnerListenerService` need two real phones. The logic around them is covered by unit tests with fake connections.
-- **Known limits:** if the user force-stops the app in the Android settings, the partner phone cannot receive requests until the app is opened again (spike SP-02). A request is lost if the partner phone has the notifications turned off.
-- **Demo data (PC-06):** done. A section at the end of the settings loads sample days and groups for the live presentation (`DemoDataSeeder`, sample values in `DemoDataGenerator`). It is shown only in debug builds: `isDemoDataAvailable` checks the debuggable flag of the app, so a release build never shows it. Loading it replaces the saved days that have the same date.
-- **Pull requests that were still open:** the accessibility audit of the screens (PC-03: labels and semantics in the existing screens), more UI and end-to-end tests (PC-04 and the Sprint 4 e2e tests), and the README. None of them adds a package or changes the structure described here.
+- `DemoDataGenerator` makes the sample days and defines the groups. It is plain Kotlin with no Android class.
+- `DemoDataSeeder` saves them through `DailyUsageRepository` and `AppGroupRepository`. A saved day with the same date is replaced, a group that has the same name is not touched, and nothing is deleted.
+- `DemoDataSection` and `DemoDataViewModel` (package `ui.settings`) show the button, the loading state and the result.
+- The section is shown only in a **debug build**: `isDemoDataAvailable` checks the debuggable flag of the app, so a release build never shows it.
+
+## Known limitations
+
+- **The phone that asks is not connected to the screen yet (US-23, US-25).** `FriendUnlockRequestManager`, `FriendUnlockViewModel` and `FriendUnlockScreen` are in the code and have tests, but no class implements `FriendUnlockTransport` in the app (it should call `RfcommClient`, write the request with `UnlockMessageCodec` and read the answer), no route or overlay screen opens `FriendUnlockScreen`, and nothing calls `TimeExtensionRepository.grantExtension` when the partner approves. So a user cannot send an unlock request from the app yet. This was the state on 9 December 2026: remove this point when it is built.
+- **Two phones are needed to test the real connection.** `AndroidRfcomm.kt` and `PartnerListenerService` use the real Bluetooth. The logic around them is covered by unit tests with fake connections.
+- **A force-stopped app cannot receive requests.** If the user force-stops the app in the Android settings, the partner phone cannot receive requests until the app is opened again (spike SP-02).
+- **Notifications must be on.** If the notifications are turned off on the partner phone, a request cannot be shown, so it is discarded.
+- **Demo data replaces real days.** Loading the demo data replaces the saved days that have the same date. It is meant for a presentation phone, not for a phone with data to keep.
 
 ## Naming
 
