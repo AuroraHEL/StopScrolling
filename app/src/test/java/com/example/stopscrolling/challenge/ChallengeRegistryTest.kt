@@ -98,7 +98,21 @@ class ChallengeRegistryTest {
     }
 
     @Test
-    fun `math is the only challenge built for now`() {
-        assertEquals(setOf(ChallengeType.MATH), ChallengeRegistry.implemented)
+    fun `both math and walking challenges are built`() {
+        assertEquals(
+            setOf(ChallengeType.MATH, ChallengeType.WALKING),
+            ChallengeRegistry.implemented
+        )
+    }
+
+    @Test
+    fun `a challenge without required hardware is not offered`() {
+        val result = ChallengeRegistry.availableChallenges(
+            preferences = CapabilityPreferences(),
+            implemented = both,
+            isHardwareAvailable = { type -> type != ChallengeType.WALKING }
+        )
+
+        assertEquals(listOf(ChallengeType.MATH), result)
     }
 }

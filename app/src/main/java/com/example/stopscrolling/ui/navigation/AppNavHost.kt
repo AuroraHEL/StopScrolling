@@ -37,6 +37,9 @@ import com.example.stopscrolling.ui.newgroup.NewGroupScreen
 import com.example.stopscrolling.ui.newgroup.NewGroupViewModel
 import com.example.stopscrolling.ui.onboarding.CapabilitySelectionScreen
 import com.example.stopscrolling.ui.onboarding.CapabilitySelectionViewModel
+import com.example.stopscrolling.ui.onboarding.WelcomeTutorialScreen
+import com.example.stopscrolling.ui.onboarding.WelcomeTutorialViewModel
+import com.example.stopscrolling.ui.settings.PartnerViewModel
 import com.example.stopscrolling.ui.settings.SettingsScreen
 import com.example.stopscrolling.ui.settings.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +52,8 @@ import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownScreen
 import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownViewModel
 
 object Routes {
+    // US-01: Welcome tutorial.
+    const val WELCOME_TUTORIAL = "welcome_tutorial"
     const val PERMISSION = "permission"
     const val CAPABILITY_SELECTION = "capability_selection"
     const val DASHBOARD = "dashboard"
@@ -71,9 +76,27 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Routes.PERMISSION
+        startDestination = Routes.WELCOME_TUTORIAL
     ) {
+        // ---------- Welcome Tutorial Screen (US-01) ----------
 
+        composable(Routes.WELCOME_TUTORIAL) {
+
+            val viewModel: WelcomeTutorialViewModel =
+                viewModel(factory = WelcomeTutorialViewModel.Factory)
+
+            WelcomeTutorialScreen(
+                viewModel = viewModel,
+                onCompleted = {
+                    navController.navigate(Routes.PERMISSION) {
+                        popUpTo(Routes.WELCOME_TUTORIAL) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
         // ---------- Permission Screen ----------
 
         composable(Routes.PERMISSION) {
@@ -224,8 +247,13 @@ fun AppNavHost(
             val viewModel: SettingsViewModel =
                 viewModel(factory = SettingsViewModel.Factory)
 
+            // US-26: trusted partner section of the settings
+            val partnerViewModel: PartnerViewModel =
+                viewModel(factory = PartnerViewModel.Factory)
+
             SettingsScreen(
                 viewModel = viewModel,
+                partnerViewModel = partnerViewModel,
                 onBack = {
                     navController.popBackStack()
                 }

@@ -180,6 +180,10 @@ class CapabilitySelectionViewModelTest {
         override val isOnboardingCompleted =
             MutableStateFlow(false)
 
+        // US-01: Welcome tutorial completion state.
+        override val isTutorialCompleted =
+            MutableStateFlow(false)
+
         var shouldFail = false
 
         override suspend fun updatePreferences(
@@ -197,6 +201,16 @@ class CapabilitySelectionViewModelTest {
 
             this.preferences.value = preferences
             isOnboardingCompleted.value = true
+            isTutorialCompleted.value = true
+        }
+
+        // US-01: Marks the tutorial as completed or skipped.
+        override suspend fun completeTutorial() {
+            if (shouldFail) {
+                throw IllegalStateException("Saving failed")
+            }
+
+            isTutorialCompleted.value = true
         }
     }
 }
