@@ -30,6 +30,10 @@ class CapabilityPreferencesRepositoryImpl(
 
         val ONBOARDING_COMPLETED =
             booleanPreferencesKey("onboarding_completed")
+
+        // US-01: Welcome tutorial completion state.
+        val TUTORIAL_COMPLETED =
+            booleanPreferencesKey("tutorial_completed")
     }
 
     /**
@@ -51,6 +55,17 @@ class CapabilityPreferencesRepositoryImpl(
     override val isOnboardingCompleted: Flow<Boolean> =
         dataStore.data.map { savedPreferences ->
             savedPreferences[ONBOARDING_COMPLETED] ?: false
+        }
+
+    /**
+     * US-01: Reads the welcome tutorial completion state.
+     * Existing users who have already completed capability
+     * onboarding do not need to see the tutorial.
+     */
+    override val isTutorialCompleted: Flow<Boolean> =
+        dataStore.data.map { savedPreferences ->
+            (savedPreferences[TUTORIAL_COMPLETED] ?: false) ||
+                    (savedPreferences[ONBOARDING_COMPLETED] ?: false)
         }
 
     /**
@@ -81,6 +96,16 @@ class CapabilityPreferencesRepositoryImpl(
                 preferences.canDoMentalArithmetic
 
             savedPreferences[ONBOARDING_COMPLETED] = true
+        }
+    }
+
+    /**
+     * US-01: Persists tutorial completion when the user
+     * finishes or skips the welcome tutorial.
+     */
+    override suspend fun completeTutorial() {
+        dataStore.edit { savedPreferences ->
+            savedPreferences[TUTORIAL_COMPLETED] = true
         }
     }
 }

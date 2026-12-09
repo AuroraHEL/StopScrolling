@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -21,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -35,10 +38,14 @@ import com.example.stopscrolling.ui.theme.StopScrollingTheme
 /** Minutes granted by one extension (US-19 uses the same value). */
 const val EXTENSION_MINUTES = 15
 
+internal const val SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG = "soft_limit_ask_friend_button"
+
 /**
  * Lock screen shown when a soft limit is reached (US-18).
  * [onRequestExtension] is called when the user wants more time: the caller
  * shows the challenge (US-19). [onGoHome] is the "stop here" choice.
+ * [onAskFriend] shows the "Ask a trusted friend" button when a partner is configured
+ * and Bluetooth permissions are granted (US-23).
  */
 @Composable
 fun SoftLimitScreen(
@@ -50,7 +57,8 @@ fun SoftLimitScreen(
     modifier: Modifier = Modifier,
     extensionMinutes: Int = EXTENSION_MINUTES,
     // US-13: says if the daily or the weekly limit was reached
-    limitKind: LimitKind = LimitKind.DAILY
+    limitKind: LimitKind = LimitKind.DAILY,
+    onAskFriend: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -60,6 +68,7 @@ fun SoftLimitScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -118,6 +127,18 @@ fun SoftLimitScreen(
                     )
                 )
             }
+            if (onAskFriend != null) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onAskFriend,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag(SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG)
+                ) {
+                    Text(stringResource(R.string.friend_unlock_title))
+                }
+            }
         }
     }
 }
@@ -131,7 +152,8 @@ private fun SoftLimitScreenPreview() {
             usedMinutes = 65,
             limitMinutes = 60,
             onRequestExtension = {},
-            onGoHome = {}
+            onGoHome = {},
+            onAskFriend = {}
         )
     }
 }

@@ -15,6 +15,10 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.remember
+import com.example.stopscrolling.pedometer.AndroidStepCounterListener
+import com.example.stopscrolling.ui.walkingchallenge.WalkingChallengeContainer
+import com.example.stopscrolling.ui.walkingchallenge.WalkingChallengeViewModel
 import com.example.stopscrolling.MainActivity
 import com.example.stopscrolling.StopScrollingApp
 import com.example.stopscrolling.challenge.ChallengeRegistry
@@ -41,6 +45,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.example.stopscrolling.notification.HardLimitWarningNotifier
 import com.example.stopscrolling.data.LimitType
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.stopscrolling.bluetooth.AndroidRfcommConnector
+import com.example.stopscrolling.bluetooth.RfcommClient
+import com.example.stopscrolling.data.TrustedPartner
+import com.example.stopscrolling.friendrequest.FriendUnlockRequestManager
+import com.example.stopscrolling.friendrequest.RfcommFriendUnlockTransport
+import com.example.stopscrolling.permission.BluetoothPermissionChecker
+import com.example.stopscrolling.ui.friendrequest.FriendUnlockContainer
+import com.example.stopscrolling.ui.friendrequest.FriendUnlockViewModel
 
 /*
  * Foreground service that checks which app is on the screen.
@@ -478,6 +491,14 @@ class UsageMonitorService : Service() {
                 emptyList()
             }
 
+        // US-23: read trusted partner and Bluetooth permission off the main thread
+        val trustedPartner =
+            if (decision != null && decision.group.limitType == LimitType.SOFT) {
+                loadTrustedPartnerForOverlay()
+            } else {
+                null
+            }
+
         withContext(Dispatchers.Main) {
 
             if (decision == null) {
@@ -486,7 +507,7 @@ class UsageMonitorService : Service() {
 
             } else {
 
-                showOverlayNow(decision, availableChallenges)
+                showOverlayNow(decision, availableChallenges, trustedPartner)
             }
         }
 
@@ -497,6 +518,7 @@ class UsageMonitorService : Service() {
      * US-03: challenges the user can do right now, read when the overlay is shown.
      * If the saved preferences cannot be read, all challenges stay enabled.
      * US-04: a challenge whose permission is missing is not offered.
+     * US-20: the walking challenge is not offered if the device has no step counter sensor.
      */
     private suspend fun loadAvailableChallenges(): List<ChallengeType> {
         val app = application as StopScrollingApp
@@ -512,16 +534,48 @@ class UsageMonitorService : Service() {
 
         // US-04: read again every time, the user may have revoked a permission
         val permissionChecker = AndroidChallengePermissionChecker(this)
+        // US-20: hide the walking challenge if the device lacks a step counter sensor
+        val hasStepCounter = AndroidStepCounterListener(applicationContext)
+            .isStepCounterAvailable()
 
         return ChallengeRegistry.availableChallenges(
             preferences = preferences,
-            isPermissionGranted = permissionChecker::isGranted
+            isPermissionGranted = permissionChecker::isGranted,
+            isHardwareAvailable = { type ->
+                when (type) {
+                    ChallengeType.MATH -> true
+                    ChallengeType.WALKING -> hasStepCounter
+                }
+            }
         )
+    }
+
+    /**
+     * US-23: returns the saved trusted partner only when one is configured and Bluetooth
+     * permissions are granted; otherwise returns null so the "Ask a trusted friend" option
+     * stays hidden on the soft limit overlay.
+     */
+    private suspend fun loadTrustedPartnerForOverlay(): TrustedPartner? {
+        val permissionChecker = BluetoothPermissionChecker.from(this)
+        if (!permissionChecker.canUseBluetooth()) {
+            return null
+        }
+
+        val app = application as StopScrollingApp
+        return try {
+            app.trustedPartnerRepository.partner.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot read the trusted partner", e)
+            null
+        }
     }
 
     private fun showOverlayNow(
         decision: BlockDecision,
-        availableChallenges: List<ChallengeType>
+        availableChallenges: List<ChallengeType>,
+        trustedPartner: TrustedPartner? = null
     ) {
 
         val group = decision.group
@@ -567,22 +621,66 @@ class UsageMonitorService : Service() {
                             ChallengeType.MATH -> MathQuizDialog(
                                 onDismiss = onCancel,
                                 onQuizSolved = {
-
-                                    serviceScope.launch {
-
-                                        (application as StopScrollingApp)
-                                            .extensionRepository
-                                            .grantExtension(
-                                                groupId = request.groupId
-                                            )
-
-                                        onSolved()
-                                    }
+                                    grantSoftLimitExtension(
+                                        groupId = request.groupId,
+                                        onSolved = onSolved
+                                    )
                                 }
                             )
 
-                            // US-20 adds the walking challenge here
-                            ChallengeType.WALKING -> Unit
+                            ChallengeType.WALKING -> {
+                                val walkingViewModel = remember(request.groupId, request.limitKind) {
+                                    WalkingChallengeViewModel(
+                                        stepCounterSource = AndroidStepCounterListener(applicationContext)
+                                    )
+                                }
+                                WalkingChallengeContainer(
+                                    viewModel = walkingViewModel,
+                                    onCancel = onCancel,
+                                    onCompleted = {
+                                        grantSoftLimitExtension(
+                                            groupId = request.groupId,
+                                            onSolved = onSolved
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    },
+                    friendUnlockContent = trustedPartner?.let { partner ->
+                        { onApproved, onCancel ->
+                            val friendFactory = remember(
+                                request.groupId,
+                                request.limitKind,
+                                partner.address
+                            ) {
+                                FriendUnlockViewModel.factory(
+                                    requestManager = FriendUnlockRequestManager(
+                                        transport = RfcommFriendUnlockTransport(
+                                            client = RfcommClient(
+                                                connector = AndroidRfcommConnector.from(applicationContext)
+                                            )
+                                        )
+                                    ),
+                                    partnerName = partner.name,
+                                    partnerAddress = partner.address,
+                                    groupName = request.groupName
+                                )
+                            }
+                            val friendViewModel: FriendUnlockViewModel = viewModel(
+                                key = "friend_unlock_${request.groupId}_${request.limitKind}_${partner.address}",
+                                factory = friendFactory
+                            )
+                            FriendUnlockContainer(
+                                viewModel = friendViewModel,
+                                onCancel = onCancel,
+                                onApproved = {
+                                    grantSoftLimitExtension(
+                                        groupId = request.groupId,
+                                        onSolved = onApproved
+                                    )
+                                }
+                            )
                         }
                     }
                 )
@@ -599,6 +697,20 @@ class UsageMonitorService : Service() {
                 TAG,
                 "Overlay not shown: is the display over other apps permission granted?"
             )
+        }
+    }
+
+    private fun grantSoftLimitExtension(
+        groupId: Int,
+        onSolved: () -> Unit
+    ) {
+        serviceScope.launch {
+            (application as StopScrollingApp)
+                .extensionRepository
+                .grantExtension(
+                    groupId = groupId
+                )
+            onSolved()
         }
     }
 

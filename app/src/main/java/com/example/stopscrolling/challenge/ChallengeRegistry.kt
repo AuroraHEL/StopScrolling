@@ -10,9 +10,11 @@ object ChallengeRegistry {
 
     /**
      * Challenges that are really built in the app.
-     * US-20 adds ChallengeType.WALKING here when the pedometer challenge is ready.
      */
-    val implemented: Set<ChallengeType> = setOf(ChallengeType.MATH)
+    val implemented: Set<ChallengeType> = setOf(
+        ChallengeType.MATH,
+        ChallengeType.WALKING
+    )
 
     /** True if the user said, in the capability preferences, that they can do [type]. */
     fun isEnabledBy(
@@ -27,18 +29,20 @@ object ChallengeRegistry {
      * Challenges to offer on the soft limit overlay, in a fixed order.
      *
      * A challenge is offered only if it is built ([implemented]), the user
-     * enabled it ([preferences]) and its permission is granted.
-     * [isPermissionGranted] is the hook for US-04: by default nothing is blocked.
+     * enabled it ([preferences]), its permission is granted ([isPermissionGranted]),
+     * and the required hardware sensor is present ([isHardwareAvailable]).
      */
     fun availableChallenges(
         preferences: CapabilityPreferences,
         isPermissionGranted: (ChallengeType) -> Boolean = { true },
-        implemented: Set<ChallengeType> = ChallengeRegistry.implemented
+        implemented: Set<ChallengeType> = ChallengeRegistry.implemented,
+        isHardwareAvailable: (ChallengeType) -> Boolean = { true }
     ): List<ChallengeType> {
         return ChallengeType.entries.filter { type ->
             type in implemented &&
-                isEnabledBy(type, preferences) &&
-                isPermissionGranted(type)
+                    isEnabledBy(type, preferences) &&
+                    isPermissionGranted(type) &&
+                    isHardwareAvailable(type)
         }
     }
 }

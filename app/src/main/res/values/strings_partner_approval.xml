@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- US-24: screen where the user approves or denies the request of a friend
+     (in its own file to avoid merge conflicts in strings.xml) -->
+<resources>
+    <string name="approval_title">Unlock request</string>
+    <string name="approval_message">%1$s wants %2$d more minutes for the group \"%3$s\".</string>
+    <string name="approval_message_unknown_requester">A friend wants %1$d more minutes for the group \"%2$s\".</string>
+    <string name="approval_remaining">Answer within %1$d seconds.</string>
+    <string name="approval_approve">Approve (+%1$d min)</string>
+    <string name="approval_deny">Deny</string>
+    <string name="approval_sending">Sending your answer&#8230;</string>
+    <string name="approval_done_approved">You approved the request. Your friend can use the extra time now.</string>
+    <string name="approval_done_denied">You denied the request. Your friend stays blocked.</string>
+    <string name="approval_send_failed">Your answer could not be sent. The other phone may have given up or gone out of range.</string>
+    <string name="approval_expired">This request has expired. Your friend can send a new one.</string>
+    <string name="approval_not_found">This request was already answered or is no longer available.</string>
+    <string name="approval_close">Close</string>
+</resources>

@@ -42,6 +42,8 @@ data class OverlayRequest(
  * [onExtensionGranted] must be called by the challenge once the extension is saved (US-19).
  * [availableChallenges] comes from the ChallengeRegistry (US-03): with one challenge it
  * starts at once, with more the user chooses, with none a message is shown.
+ * [friendUnlockContent] is provided when a trusted partner is configured and Bluetooth
+ * permissions are granted (US-23 / US-25).
  */
 @Composable
 fun OverlayContent(
@@ -50,12 +52,16 @@ fun OverlayContent(
     onExtensionGranted: () -> Unit,
     modifier: Modifier = Modifier,
     availableChallenges: List<ChallengeType> = listOf(ChallengeType.MATH),
-    // The caller draws the screen of each challenge (math quiz, later the walking one)
+    // The caller draws the screen of each challenge (math quiz, walking, etc.)
     challengeContent: @Composable (
         type: ChallengeType,
         onSolved: () -> Unit,
         onCancel: () -> Unit
-    ) -> Unit = { _, _, onCancel -> ChallengePlaceholder(onCancel) }
+    ) -> Unit = { _, _, onCancel -> ChallengePlaceholder(onCancel) },
+    friendUnlockContent: (@Composable (
+        onApproved: () -> Unit,
+        onCancel: () -> Unit
+    ) -> Unit)? = null
 ) {
     when (request.limitType) {
         LimitType.HARD -> HardLockScreen(
@@ -67,23 +73,39 @@ fun OverlayContent(
         )
         LimitType.SOFT -> {
             var showChallenge by remember(request.groupId, request.limitKind) { mutableStateOf(false) }
-            if (showChallenge) {
-                ChallengeFlow(
-                    availableChallenges = availableChallenges,
-                    onSolved = onExtensionGranted,
-                    onCancel = { showChallenge = false },
-                    challengeContent = challengeContent
-                )
-            } else {
-                SoftLimitScreen(
-                    groupName = request.groupName,
-                    usedMinutes = request.usedMinutes,
-                    limitMinutes = request.limitMinutes,
-                    onRequestExtension = { showChallenge = true },
-                    onGoHome = onGoHome,
-                    modifier = modifier,
-                    limitKind = request.limitKind
-                )
+            var showFriendUnlock by remember(request.groupId, request.limitKind) { mutableStateOf(false) }
+
+            when {
+                showFriendUnlock && friendUnlockContent != null -> {
+                    friendUnlockContent(
+                        onExtensionGranted,
+                        { showFriendUnlock = false }
+                    )
+                }
+
+                showChallenge -> {
+                    ChallengeFlow(
+                        availableChallenges = availableChallenges,
+                        onSolved = onExtensionGranted,
+                        onCancel = { showChallenge = false },
+                        challengeContent = challengeContent
+                    )
+                }
+
+                else -> {
+                    SoftLimitScreen(
+                        groupName = request.groupName,
+                        usedMinutes = request.usedMinutes,
+                        limitMinutes = request.limitMinutes,
+                        onRequestExtension = { showChallenge = true },
+                        onGoHome = onGoHome,
+                        modifier = modifier,
+                        limitKind = request.limitKind,
+                        onAskFriend = friendUnlockContent?.let {
+                            { showFriendUnlock = true }
+                        }
+                    )
+                }
             }
         }
     }
