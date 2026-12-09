@@ -7,6 +7,7 @@ import com.example.stopscrolling.data.repository.AppGroupRepositoryImpl
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepository
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepositoryImpl
 import com.example.stopscrolling.data.repository.DailyUsageRepository
+import com.example.stopscrolling.friendrequest.IncomingUnlockRequestRepository
 import com.example.stopscrolling.data.repository.InstalledAppsRepository
 import com.example.stopscrolling.data.repository.RoomDailyUsageRepository
 import com.example.stopscrolling.data.repository.RoomTimeExtensionRepository
@@ -39,6 +40,11 @@ class StopScrollingApp : Application() {
 
     val dailyUsageRepository: DailyUsageRepository by lazy {
         RoomDailyUsageRepository(database.dailyUsageDao())
+    }
+
+    // US-24: the requests of friends that wait for the answer of the user (partner phone)
+    val incomingUnlockRequestRepository: IncomingUnlockRequestRepository by lazy {
+        IncomingUnlockRequestRepository()
     }
 
     val dailyUsageProvider: DailyUsageProvider by lazy {

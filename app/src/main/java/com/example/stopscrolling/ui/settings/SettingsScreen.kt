@@ -190,6 +190,9 @@ fun SettingsScreen(
 
             // US-26: the partner who can approve the unlock requests
             PartnerSection(viewModel = partnerViewModel)
+
+            // PC-06: sample data for the live demo (debug builds only)
+            DemoDataSection()
         }
     }
 }

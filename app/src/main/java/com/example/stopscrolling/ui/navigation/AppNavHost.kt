@@ -1,7 +1,6 @@
 package com.example.stopscrolling.ui.navigation
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Box
@@ -43,19 +42,18 @@ import com.example.stopscrolling.ui.onboarding.WelcomeTutorialViewModel
 import com.example.stopscrolling.ui.settings.PartnerViewModel
 import com.example.stopscrolling.ui.settings.SettingsScreen
 import com.example.stopscrolling.ui.settings.SettingsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import android.content.Context
 import com.example.stopscrolling.ui.statistics.StatisticsScreen
 import com.example.stopscrolling.ui.statistics.StatisticsViewModel
 import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownScreen
 import com.example.stopscrolling.ui.usagebreakdown.UsageBreakdownViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 object Routes {
-
     // US-01: Welcome tutorial.
     const val WELCOME_TUTORIAL = "welcome_tutorial"
-
     const val PERMISSION = "permission"
     const val CAPABILITY_SELECTION = "capability_selection"
     const val DASHBOARD = "dashboard"
@@ -80,7 +78,6 @@ fun AppNavHost(
         navController = navController,
         startDestination = Routes.WELCOME_TUTORIAL
     ) {
-
         // ---------- Welcome Tutorial Screen (US-01) ----------
 
         composable(Routes.WELCOME_TUTORIAL) {
@@ -100,7 +97,6 @@ fun AppNavHost(
                 }
             )
         }
-
         // ---------- Permission Screen ----------
 
         composable(Routes.PERMISSION) {
@@ -127,7 +123,6 @@ fun AppNavHost(
         // ---------- Capability Selection Screen ----------
 
         composable(Routes.CAPABILITY_SELECTION) {
-
             val viewModel: CapabilitySelectionViewModel =
                 viewModel(
                     factory = CapabilitySelectionViewModel.Factory
@@ -149,7 +144,6 @@ fun AppNavHost(
         // ---------- Dashboard Screen ----------
 
         composable(Routes.DASHBOARD) {
-
             val context = LocalContext.current
             val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -174,7 +168,7 @@ fun AppNavHost(
             val dailyUsageState by
             dailyUsageViewModel.uiState.collectAsStateWithLifecycle()
 
-            // US-31: daily streak.
+            // US-31: daily streak
             val streakViewModel: StreakViewModel =
                 viewModel(factory = StreakViewModel.Factory)
 
@@ -182,9 +176,7 @@ fun AppNavHost(
             streakViewModel.uiState.collectAsStateWithLifecycle()
 
             LaunchedEffect(lifecycleOwner) {
-                lifecycleOwner.repeatOnLifecycle(
-                    Lifecycle.State.RESUMED
-                ) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
                         streakViewModel.refreshStreak()
                         delay(StreakViewModel.REFRESH_INTERVAL_MILLIS)
@@ -193,9 +185,7 @@ fun AppNavHost(
             }
 
             LaunchedEffect(lifecycleOwner) {
-                lifecycleOwner.repeatOnLifecycle(
-                    Lifecycle.State.RESUMED
-                ) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     while (true) {
                         dailyUsageViewModel.refreshUsage()
                         delay(DailyUsageViewModel.REFRESH_INTERVAL_MILLIS)
@@ -273,7 +263,6 @@ fun AppNavHost(
         // ---------- Daily App Breakdown Screen (US-28) ----------
 
         composable(Routes.USAGE_BREAKDOWN) {
-
             val context = LocalContext.current
             val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -284,24 +273,19 @@ fun AppNavHost(
             breakdownViewModel.uiState.collectAsStateWithLifecycle()
 
             LaunchedEffect(lifecycleOwner) {
-                lifecycleOwner.repeatOnLifecycle(
-                    Lifecycle.State.RESUMED
-                ) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     breakdownViewModel.refreshBreakdown()
                 }
             }
 
             UsageBreakdownScreen(
                 state = breakdownState,
-
                 onBack = {
                     navController.popBackStack()
                 },
-
                 onOpenUsageSettings = {
                     openUsageAccessSettings(context)
                 },
-
                 onRetry = breakdownViewModel::refreshBreakdown
             )
         }
@@ -309,7 +293,6 @@ fun AppNavHost(
         // ---------- Statistics Screen (US-29) ----------
 
         composable(Routes.STATISTICS) {
-
             val lifecycleOwner = LocalLifecycleOwner.current
 
             val statisticsViewModel: StatisticsViewModel =
@@ -319,22 +302,17 @@ fun AppNavHost(
             statisticsViewModel.uiState.collectAsStateWithLifecycle()
 
             LaunchedEffect(lifecycleOwner) {
-                lifecycleOwner.repeatOnLifecycle(
-                    Lifecycle.State.RESUMED
-                ) {
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     statisticsViewModel.refresh()
                 }
             }
 
             StatisticsScreen(
                 state = statisticsState,
-
                 onBack = {
                     navController.popBackStack()
                 },
-
                 onSelectPeriod = statisticsViewModel::selectPeriod,
-
                 onRetry = statisticsViewModel::refresh
             )
         }
@@ -471,12 +449,8 @@ fun AppNavHost(
 
 private fun openUsageAccessSettings(context: Context) {
     try {
-        context.startActivity(
-            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-        )
+        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
     } catch (_: ActivityNotFoundException) {
-        context.startActivity(
-            Intent(Settings.ACTION_SETTINGS)
-        )
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 }
