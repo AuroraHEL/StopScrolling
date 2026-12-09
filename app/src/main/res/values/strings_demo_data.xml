@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC-06: demo data section in the Settings (in its own file to avoid merge conflicts) -->
+<resources>
+    <string name="demo_data_title">Demo data</string>
+    <string name="demo_data_description">For a presentation. Fills the statistics and the streak with sample days, and creates two sample groups if they do not exist. Real days with the same date are replaced.</string>
+    <string name="demo_data_load">Load demo data</string>
+    <string name="demo_data_loading">Loading demo data&#8230;</string>
+    <string name="demo_data_done">Done: %1$d days of history saved, %2$d groups created.</string>
+    <string name="demo_data_no_group_hint">There is still no group. Create one so that the streak shows.</string>
+    <string name="demo_data_error">The demo data could not be loaded. Try again.</string>
+</resources>
