@@ -2,7 +2,7 @@
 
 Stop Scrolling is an Android application built with Kotlin and Jetpack Compose, designed to help users reduce compulsive smartphone usage and develop healthier digital habits.
 
-The application allows users to organize apps into groups, monitor their usage, and set usage limits. When a limit is reached, access to the restricted apps is blocked. Depending on the limit type, users may complete a challenge to receive additional usage time.
+The application allows users to organize apps into groups, monitor their usage, and set daily and weekly usage limits. When a limit is reached, access to the restricted apps is blocked. Depending on the limit type, users may complete a challenge or request approval from a trusted partner to receive additional usage time.
 
 ## 📌 Project Overview
 
@@ -16,23 +16,35 @@ The application allows users to organize apps into groups, monitor their usage, 
 
 ### Current Features
 
+- Welcome tutorial for first-time users.
+- Personal capability selection during onboarding.
 - Create, edit, and delete app groups.
-- Select apps from the list of installed applications.
-- Configure hard and soft usage limits.
-- Monitor app usage through a foreground service.
+- Browse and search installed applications.
+- Configure daily and weekly hard and soft usage limits.
+- Monitor application usage through a foreground service.
 - Block restricted apps when their usage limits are reached.
-- Extend usage time through a math challenge when a soft limit is reached.
 - Receive notifications before reaching hard limits.
-- Select personal capabilities during onboarding.
+- Complete challenges to extend usage time when a soft limit is reached.
+- Select a trusted accountability partner through Bluetooth.
+- Send, receive, approve, and deny Bluetooth extension requests.
+- View usage statistics and individual application usage breakdowns.
 - Store app groups and user preferences locally.
-- View daily usage statistics and individual app usage breakdowns.
+- Generate sample usage data for demonstrations in debug builds.
 
-### Planned Features
+### Available Challenges
 
-- **🏃 Physical Activity:** Complete walking challenges using device sensors.
-- **📶 Peer-to-Peer Unlock:** Request additional usage time from an accountability partner through Bluetooth.
+- **🧮 Math Challenge:** Solve a mathematical problem to receive additional usage time.
+- **🏃 Walking Challenge:** Complete a physical activity challenge using device sensors.
+- **📶 Friend Unlock:** Request additional usage time from a trusted accountability partner through Bluetooth.
+
+### Future Improvements
+
 - **📸 Camera Challenge:** Complete a task by taking a photo of a specific object or environment.
 - **🧠 Educational Challenge:** Explore a new educational topic.
+
+## 📱 Screenshots
+
+<!-- Add screenshots of the final application here before submission. -->
 
 ## 🧰 Technology Stack
 
@@ -46,6 +58,9 @@ The application allows users to organize apps into groups, monitor their usage, 
 | Preferences DataStore | User preferences |
 | Kotlin Coroutines | Asynchronous operations |
 | Navigation Compose | Screen navigation |
+| UsageStatsManager | Application usage tracking |
+| Android Sensors | Physical activity challenges |
+| Classic Bluetooth (RFCOMM) | Peer-to-peer communication |
 | JUnit and Mockito | Unit testing |
 | Espresso and Compose UI Testing | Instrumented testing |
 
@@ -60,14 +75,19 @@ For more information about the application architecture, see [ARCHITECTURE.md](d
 - Android SDK Platform 37.
 - An Android emulator or physical Android device running Android 7.0 (API 24) or higher.
 - Git.
+- Two Bluetooth-capable Android devices for testing the friend unlock feature.
 
 ### Project Configuration
 
 | Configuration | Version |
 |---|---|
+| Application Version | 1.0 |
 | Gradle | 9.6.0 |
 | Android Gradle Plugin | 9.4.1 |
 | Kotlin Compose Plugin | 2.2.10 |
+| Compose BOM | 2026.02.01 |
+| Room | 2.8.4 |
+| Navigation Compose | 2.9.0 |
 | Compile SDK | 37 |
 | Target SDK | 37 |
 | Minimum SDK | 24 |
@@ -85,7 +105,7 @@ The project uses the Gradle Wrapper, so a separate Gradle installation is not re
 5. Wait for Gradle synchronization to complete.
 6. Select an Android emulator or connect a physical Android device with USB debugging enabled.
 7. Select the `app` run configuration and click **Run**.
-8. Follow the on-screen instructions to grant the required permissions and complete the initial setup.
+8. Follow the on-screen instructions to complete the initial setup.
 
 ### Building from the Command Line
 
@@ -109,32 +129,114 @@ The generated debug APK can be found at:
 
 ## 🔐 Required Permissions
 
-The application uses the following permissions to provide its core functionality:
+The application uses the following permissions to provide its functionality:
 
 | Permission | Purpose |
 |---|---|
 | Usage Access | Monitor application usage |
 | Display over other apps | Display blocking overlays when usage limits are reached |
-| Notifications | Display notifications and usage limit warnings (Android 13 and above) |
-| Foreground Service | Support continuous application usage monitoring |
+| Notifications | Display usage limit warnings and incoming friend requests |
+| Foreground Service | Support continuous usage monitoring and Bluetooth communication |
+| Activity Recognition | Support walking challenges |
+| Bluetooth | Communicate with paired devices on Android 11 and below |
+| Bluetooth Connect | Communicate with paired devices on Android 12 and above |
+
+Notification permission is requested on Android 13 and above.
+
+Activity Recognition permission is requested when required for the walking challenge, rather than during initial onboarding.
+
+Bluetooth Connect permission is required on Android 12 and above when using the Bluetooth partner feature.
+
+Bluetooth scanning and location permissions are not required because the application uses previously paired devices.
 
 ### Initial Setup
 
 When launching the application for the first time:
 
-1. Grant **Usage Access** in Android settings.
-2. Grant **Display over other apps** permission.
-3. Allow notifications when requested on Android 13 or higher.
-4. Complete the capability selection screen.
-5. Create an app group and configure its usage limits.
+1. Complete or skip the welcome tutorial.
+2. Grant Usage Access in Android settings.
+3. Grant Display over other apps permission.
+4. Allow notifications when requested.
+5. Complete the capability selection screen.
+6. Create an app group and configure its usage limits.
+7. Configure a trusted Bluetooth partner if you want to use the friend unlock feature.
 
 Users can revoke permissions or stop the monitoring service at any time. Therefore, the application cannot guarantee usage limit enforcement in all situations.
 
+## 📶 Bluetooth Pairing Guide
+
+The friend unlock feature allows users to request additional usage time from a trusted accountability partner using Classic Bluetooth (RFCOMM).
+
+### Requirements
+
+- Two Bluetooth-capable Android devices.
+- Stop Scrolling installed on both devices.
+- Bluetooth enabled on both devices.
+- The devices paired through Android Bluetooth settings.
+- Bluetooth Connect permission granted on Android 12 and above.
+- Notifications enabled on the receiving device.
+
+### Step 1: Pair the Devices
+
+1. Open Android Settings on both devices.
+2. Navigate to Bluetooth or Connected Devices.
+3. Enable Bluetooth on both devices.
+4. Search for nearby devices using Android settings.
+5. Select the other device.
+6. Confirm the pairing request on both devices.
+
+### Step 2: Configure a Trusted Partner
+
+1. Open Stop Scrolling on both devices.
+2. Navigate to the application's Settings screen.
+3. Locate the trusted Bluetooth partner section.
+4. Grant Bluetooth permission if requested.
+5. Select the other device from the list of paired devices.
+6. Repeat the configuration on the second device.
+
+### Step 3: Send an Extension Request
+
+1. Create an app group with a soft usage limit.
+2. Use an application in the group until its usage limit is reached.
+3. Select the friend unlock option from the available extension challenges.
+4. Send an extension request to the configured trusted partner.
+5. Wait for the partner's response.
+
+### Step 4: Approve or Deny the Request
+
+On the receiving device:
+
+1. Open the incoming extension request notification.
+2. Review the requester, app group, requested extension time, and remaining response time.
+3. Select Approve or Deny.
+
+If the request is approved, the requesting user receives an additional 15 minutes of usage time.
+
+If the request is denied, expires, or cannot be delivered, the requested extension is not granted.
+
+### Troubleshooting
+
+| Problem | Suggested Solution |
+|---|---|
+| No paired devices are displayed | Pair the devices through Android Bluetooth settings |
+| Bluetooth is disabled | Enable Bluetooth on both devices |
+| Bluetooth permission is missing | Grant the requested permission |
+| The partner is unavailable | Check that both devices are within Bluetooth range |
+| No request notification appears | Check notification permissions and open the application on the receiving device |
+| The request times out | Check the Bluetooth connection and try again |
+| The receiving application was force-stopped | Reopen the application |
+
+The Bluetooth feature uses local peer-to-peer communication and does not require an internet connection.
+
+The receiving device requires an active listener service. Requests may not be received if the application has been force-stopped or the required permissions have been revoked.
+
 ## 🧪 Testing
 
-The project includes unit tests and Android instrumented tests.
+The project includes unit tests, Android instrumented tests, Compose UI tests, and end-to-end integration tests.
 
 ### Unit Tests
+
+Unit tests cover application logic, repositories, ViewModels, usage limit evaluation, and Bluetooth request handling.
 
 **Windows:**
 
@@ -164,6 +266,22 @@ Connect a physical Android device or start an Android emulator before running th
 ./gradlew connectedDebugAndroidTest
 ```
 
+### End-to-End Integration Tests
+
+End-to-end integration tests verify interactions between application components and important user workflows.
+
+The tests cover areas such as onboarding, permission handling, and challenge-based usage extensions.
+
+### Test Reports
+
+Unit test reports:
+
+`app/build/reports/tests/testDebugUnitTest/index.html`
+
+Instrumented test reports:
+
+`app/build/reports/androidTests/connected/debug/index.html`
+
 Tests can also be executed directly from Android Studio.
 
 ## 🔬 Technical Spikes
@@ -190,7 +308,7 @@ The findings of this spike provided the technical foundation for application usa
 
 Investigates the feasibility of sending extension requests between two Android phones using Bluetooth.
 
-The spike supports the planned accountability partner feature (US-23 to US-26).
+The spike provided the technical foundation for the accountability partner feature (US-23 to US-26).
 
 **Key findings:**
 
@@ -203,15 +321,13 @@ The spike supports the planned accountability partner feature (US-23 to US-26).
 - The requester should receive clear feedback when the accountability partner is unavailable.
 - The receiving phone requires an active service, which may affect battery consumption.
 
-**Proposed pairing approach:**
+**Implementation status:**
 
-The users will pair their phones through Android Bluetooth settings and select their accountability partner within the application.
+The experimental implementation and full spike report are available on the `spike/SP-02-bluetooth` branch.
 
-**Status:**
+The production accountability partner feature has been implemented separately in the main application using the findings of this spike.
 
-The experimental implementation and full spike report are available on the `spike/SP-02-bluetooth` branch and are not part of the main application.
-
-The Bluetooth accountability partner feature and detailed pairing instructions will be completed separately.
+For instructions on configuring and using the feature, see the Bluetooth Pairing Guide above.
 
 ## 🤝 Contributing
 
@@ -220,4 +336,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the project's development workflow, b
 ## 📄 License
 
 This project is licensed under the MIT License.
+
 See the [LICENSE](LICENSE) file for more details.
