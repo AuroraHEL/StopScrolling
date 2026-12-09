@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -16,6 +17,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.stopscrolling.R
+
+const val CAPABILITY_WALK_SWITCH_TAG = "capability_walk_switch"
+const val CAPABILITY_MATH_SWITCH_TAG = "capability_math_switch"
 
 @Composable
 fun CapabilitySelectionScreen(
@@ -67,7 +71,8 @@ fun CapabilitySelectionScreen(
             description = stringResource(R.string.capability_walk_description),
             checked = uiState.preferences.canWalk,
             enabled = !uiState.isSaving,
-            onCheckedChange = viewModel::setCanWalk
+            onCheckedChange = viewModel::setCanWalk,
+            switchModifier = Modifier.testTag(CAPABILITY_WALK_SWITCH_TAG)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -77,7 +82,8 @@ fun CapabilitySelectionScreen(
             description = stringResource(R.string.capability_math_description),
             checked = uiState.preferences.canDoMentalArithmetic,
             enabled = !uiState.isSaving,
-            onCheckedChange = viewModel::setCanDoMentalArithmetic
+            onCheckedChange = viewModel::setCanDoMentalArithmetic,
+            switchModifier = Modifier.testTag(CAPABILITY_MATH_SWITCH_TAG)
         )
 
         if (uiState.showNoChallengeMessage) {
@@ -143,7 +149,8 @@ internal fun CapabilityOption(
     description: String,
     checked: Boolean,
     enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
 ) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth()
@@ -176,9 +183,9 @@ internal fun CapabilityOption(
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
-                enabled = enabled
+                enabled = enabled,
+                modifier = switchModifier
             )
         }
     }
 }
-
