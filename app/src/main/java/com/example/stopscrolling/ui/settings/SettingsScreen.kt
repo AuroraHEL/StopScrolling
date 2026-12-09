@@ -50,6 +50,7 @@ import com.example.stopscrolling.ui.onboarding.CapabilityOption
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    partnerViewModel: PartnerViewModel,
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -184,6 +185,11 @@ fun SettingsScreen(
                     }
                 )
             }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // US-26: the partner who can approve the unlock requests
+            PartnerSection(viewModel = partnerViewModel)
         }
     }
 }
@@ -263,7 +269,7 @@ private fun WalkingPermissionNotice(
 }
 
 /** Opens the Android settings page of this app. */
-private fun openAppSettings(context: Context) {
+internal fun openAppSettings(context: Context) {
     val intent = Intent(
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
         Uri.fromParts("package", context.packageName, null)
@@ -276,7 +282,7 @@ private fun openAppSettings(context: Context) {
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
