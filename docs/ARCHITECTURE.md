@@ -58,7 +58,7 @@ com.example.stopscrolling
 ├── data                    Room entities, DAOs, database and the models saved in DataStore
 │   └── repository          repositories: the only users of the DAOs and DataStore
 ├── demo                    sample data for the live demo, offered only in debug builds (PC-06)
-├── friendrequest           unlock request between two phones: messages, partner phone service, request manager (US-23, US-24)
+├── friendrequest           unlock request between two phones: messages, partner phone service, request manager, Bluetooth transport (US-23, US-24, US-25)
 ├── notification            notification channels, the hard limit warning (US-16) and the partner request notification (US-24)
 ├── overlay                 OverlayManager: shows a Compose screen over other apps
 ├── pedometer               step counter tracker and sensor listener (US-20)
@@ -77,7 +77,7 @@ com.example.stopscrolling
 │   ├── settings            challenges, trusted partner (US-03, US-26) and the demo data section (PC-06)
 │   ├── statistics          weekly and monthly charts (US-29)
 │   ├── usagebreakdown      usage of each app today (US-28)
-│   ├── overlay             hard lock, soft limit and challenge choice screens
+│   ├── overlay             hard lock, soft limit (with the "Ask a trusted friend" button) and challenge choice screens
 │   ├── mathquiz            math challenge (US-19)
 │   └── walkingchallenge    walking challenge (US-20)
 ├── usage                   monitoring service, limit rules, usage history
@@ -114,7 +114,7 @@ welcome_tutorial -> permission -> capability_selection -> dashboard
 
 `InstalledAppsScreen` (package `applist`) is not used by any route: the new group and edit group screens show their own list of apps, with the shared search field.
 
-`ApprovalActivity` (package `ui.approval`) is **not** a route. It is its own Activity, opened by the notification of a request from the partner (US-24), so that it works whatever the app was doing. `FriendUnlockScreen` (package `ui.friendrequest`) is not a route either: it is meant for the overlay, and it is not connected yet (see the status at the end).
+`ApprovalActivity` (package `ui.approval`) is **not** a route. It is its own Activity, opened by the notification of a request from the partner (US-24), so that it works whatever the app was doing. `FriendUnlockScreen` (package `ui.friendrequest`) is not a route either: it is shown inside the overlay, when the user taps "Ask a trusted friend" on a soft limit (see "The phone that asks").
 
 ## Data
 
@@ -200,7 +200,7 @@ Two small settings files use DataStore Preferences. They are not in Room because
 **Overlay** (`OverlayManager`, package `overlay`)
 
 - It adds a Compose view on top of all apps with the `WindowManager`, so no Activity is needed. It works only if the user granted "Display over other apps". If not, the service writes a warning in the log.
-- `OverlayContent` (package `ui.overlay`) chooses the screen: `HardLockScreen` for a hard limit, `SoftLimitScreen` for a soft limit. On a soft limit the user can start a challenge to get more time (see the next section).
+- `OverlayContent` (package `ui.overlay`) chooses the screen: `HardLockScreen` for a hard limit, `SoftLimitScreen` for a soft limit. On a soft limit the user can start a challenge to get more time (see the next section) or ask the trusted friend (see "The phone that asks").
 
 **Pending changes and history**
 
@@ -220,7 +220,7 @@ A challenge is a task that gives extra time on a soft limit. `ChallengeType` lis
 
 The service reads the preferences and the permissions again at each limit check that ends in a soft limit, because the user can change them at any time. `ChallengeFlow` (in `ui.overlay`) then starts the challenge at once if there is only one, shows `ChallengeChoiceScreen` if there are more, or shows a message if there is none.
 
-When a challenge is solved, the service calls `TimeExtensionRepository.grantExtension`, which saves a row in `time_extensions`, and the overlay closes.
+When a challenge is solved, the service calls `TimeExtensionRepository.grantExtension`, which saves a row in `time_extensions`, and the overlay closes. The approval of the trusted friend ends in the same call (see "The phone that asks").
 
 To add a new challenge:
 
@@ -257,7 +257,7 @@ All the permissions of the app:
 
 We never scan for Bluetooth devices, so we do not need `BLUETOOTH_SCAN` or the location permission. The manifest also says that the Bluetooth hardware is not required (`required="false"`): the app still works on a phone without Bluetooth and shows a message.
 
-## Bluetooth partner and unlock request (US-26, US-23, US-24)
+## Bluetooth partner and unlock request (US-26, US-23, US-24, US-25)
 
 The unlock request lets a friend (the *trusted partner*) approve an unlock from their own phone. The two phones talk with **Classic Bluetooth, RFCOMM**: a serial connection that works like a socket. We chose it in the spike SP-02.
 
@@ -371,16 +371,25 @@ When the service stops, the requests that wait are closed (`closeAll`) and their
 
 ### The phone that asks (US-23, US-25)
 
-- `FriendUnlockRequestManager` is plain Kotlin. It makes a request with a new id for each attempt, waits for the answer at most 30 seconds (`FriendUnlockConfig`), and keeps its `state` as a `StateFlow` (`Idle`, `WaitingForResponse`, `Approved`, `Denied`, `Error`). The errors are the ones of `FriendUnlockError`, with the same meaning as `RfcommError`. `consumeApprovalForExtension` makes sure that one approved request gives only one +15 minutes, even if the answer arrives twice.
-- The manager does not use Bluetooth directly: it uses the small interface `FriendUnlockTransport`. The real class that implements it with `RfcommClient`, `UnlockMessageCodec` and `TrustedPartnerRepository` is the missing part (see the status at the end). In the tests a fake transport is used.
-- `FriendUnlockViewModel` and `FriendUnlockScreen` (package `ui.friendrequest`) show the request to the user: waiting, approved, denied, or the error with a retry.
+The user can ask the trusted partner for more time on a **soft limit**. A hard limit has no such option: `HardLockScreen` never shows it.
+
+**When the button appears.** Each time a limit check ends in a soft limit, `UsageMonitorService` calls `loadTrustedPartnerForOverlay`, off the main thread. It returns the saved partner only if a partner is chosen and the Bluetooth permission is granted (`BluetoothPermissionChecker.canUseBluetooth`). Only then the service gives `friendUnlockContent` to `OverlayContent`, and `SoftLimitScreen` shows the button "Ask a trusted friend". Otherwise the button is hidden and the user still has the challenges.
+
+**What happens after the tap**
+
+1. `OverlayContent` replaces the soft limit screen with `FriendUnlockContainer` (package `ui.friendrequest`). The container starts the request when it appears and cancels it when it leaves.
+2. `FriendUnlockViewModel` asks `FriendUnlockRequestManager` to send the request. The manager is plain Kotlin: it makes a new request id for each attempt, waits at most 30 seconds (`FriendUnlockConfig`) and keeps its `state` as a `StateFlow` (`Idle`, `WaitingForResponse`, `Approved`, `Denied`, `Error`). The errors are the ones of `FriendUnlockError`, with the same meaning as `RfcommError`.
+3. The manager does not use Bluetooth directly: it uses the small interface `FriendUnlockTransport`. In the app it is `RfcommFriendUnlockTransport`. It writes the request with `UnlockMessageCodec`, sends it with `RfcommClient` (real connector `AndroidRfcommConnector`), reads the answer and turns each `RfcommError` into a `FriendUnlockError`. The service gives the name and the Bluetooth address of the partner to the ViewModel. In the unit tests a fake transport or fake connections are used.
+4. `FriendUnlockScreen` shows the state: waiting (with Cancel), approved, declined (with a way back to the choices), or the error with Retry and Cancel.
+5. When the answer is *approved*, `consumeApprovalForExtension` lets it through **once** per request id, even if the answer arrives twice. The container then calls `onApproved`: the service saves the +15 minutes with `TimeExtensionRepository.grantExtension`, the same call that a solved challenge makes, and the overlay closes.
+6. Cancel, a declined request or an error that the user cancels brings the user back to the soft limit screen, where the challenges are still available.
 
 ## Tests
 
 | Folder | Kind | What it checks |
 |---|---|---|
-| `app/src/test` | unit tests (JVM, no phone) | rules, ViewModels with fake repositories, the Bluetooth client and server with fake connections, the unlock messages and the request manager with a fake transport |
-| `app/src/androidTest` | instrumented tests (emulator or phone) | Room migrations, repositories with a real database, overlay and UI screens, the background service end to end |
+| `app/src/test` | unit tests (JVM, no phone) | rules, ViewModels with fake repositories, the Bluetooth client and server with fake connections, the unlock messages, the request manager and the Bluetooth transport of the phone that asks |
+| `app/src/androidTest` | instrumented tests (emulator or phone) | Room migrations, repositories with a real database, overlay and UI screens (including the friend unlock inside the overlay), the background service end to end, and the end-to-end flows in the `e2e` folder (onboarding, permission denied, walking challenge extension) |
 
 Unit tests are grouped by package (`bluetooth`, `challenge`, `data`, `friendrequest`, `pedometer`, `permission`, `ui`, `usage`, `util`). In Android Studio: right-click the folder `app/src/test/java/com/example/stopscrolling` and run the tests.
 
@@ -395,8 +404,8 @@ The package `demo` and a section at the end of the settings fill the app with sa
 
 ## Known limitations
 
-- **The phone that asks is not connected to the screen yet (US-23, US-25).** `FriendUnlockRequestManager`, `FriendUnlockViewModel` and `FriendUnlockScreen` are in the code and have tests, but no class implements `FriendUnlockTransport` in the app (it should call `RfcommClient`, write the request with `UnlockMessageCodec` and read the answer), no route or overlay screen opens `FriendUnlockScreen`, and nothing calls `TimeExtensionRepository.grantExtension` when the partner approves. So a user cannot send an unlock request from the app yet. This was the state on 9 December 2026: remove this point when it is built.
-- **Two phones are needed to test the real connection.** `AndroidRfcomm.kt` and `PartnerListenerService` use the real Bluetooth. The logic around them is covered by unit tests with fake connections.
+- **Friend unlock works only on a soft limit.** A hard limit shows only the hard lock screen, with no way to ask the partner. On a soft limit the button also needs a chosen partner and the Bluetooth permission: if one is missing, the button is hidden.
+- **Two phones are needed to test the real connection.** `AndroidRfcomm.kt` and `PartnerListenerService` use the real Bluetooth, and no automated test uses two real phones. The logic around them is covered by unit tests with fake connections.
 - **A force-stopped app cannot receive requests.** If the user force-stops the app in the Android settings, the partner phone cannot receive requests until the app is opened again (spike SP-02).
 - **Notifications must be on.** If the notifications are turned off on the partner phone, a request cannot be shown, so it is discarded.
 - **Demo data replaces real days.** Loading the demo data replaces the saved days that have the same date. It is meant for a presentation phone, not for a phone with data to keep.
