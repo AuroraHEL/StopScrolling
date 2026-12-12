@@ -69,7 +69,7 @@ fun SoftLimitScreen(
                 .fillMaxSize()
                 .systemBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(32.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -90,7 +90,9 @@ fun SoftLimitScreen(
                 ),
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() }
             )
             Spacer(Modifier.height(12.dp))
             Text(
@@ -105,14 +107,18 @@ fun SoftLimitScreen(
                     formatDuration(limitMinutes)
                 ),
                 style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(32.dp))
             Button(
                 onClick = onGoHome,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.overlay_go_home))
+                Text(
+                    text = stringResource(R.string.overlay_go_home),
+                    textAlign = TextAlign.Center
+                )
             }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
@@ -120,11 +126,12 @@ fun SoftLimitScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
-                    pluralStringResource(
+                    text = pluralStringResource(
                         R.plurals.overlay_soft_extend,
                         extensionMinutes,
                         extensionMinutes
-                    )
+                    ),
+                    textAlign = TextAlign.Center
                 )
             }
             if (onAskFriend != null) {
@@ -136,7 +143,10 @@ fun SoftLimitScreen(
                         .heightIn(min = 48.dp)
                         .testTag(SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG)
                 ) {
-                    Text(stringResource(R.string.friend_unlock_title))
+                    Text(
+                        text = stringResource(R.string.friend_unlock_title),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -149,6 +159,46 @@ private fun SoftLimitScreenPreview() {
     StopScrollingTheme {
         SoftLimitScreen(
             groupName = "Social Media",
+            usedMinutes = 65,
+            limitMinutes = 60,
+            onRequestExtension = {},
+            onGoHome = {},
+            onAskFriend = {}
+        )
+    }
+}
+
+@Preview(
+    name = "Weekly Soft Limit",
+    showBackground = true
+)
+@Composable
+private fun SoftLimitScreenWeeklyPreview() {
+    StopScrollingTheme {
+        SoftLimitScreen(
+            groupName = "Social Media",
+            usedMinutes = 615,
+            limitMinutes = 600,
+            onRequestExtension = {},
+            onGoHome = {},
+            limitKind = LimitKind.WEEKLY,
+            onAskFriend = {}
+        )
+    }
+}
+
+@Preview(
+    name = "Large Font - 200%",
+    showBackground = true,
+    fontScale = 2.0f,
+    widthDp = 320,
+    heightDp = 640
+)
+@Composable
+private fun SoftLimitScreenLargeFontPreview() {
+    StopScrollingTheme {
+        SoftLimitScreen(
+            groupName = "Social Media and Entertainment",
             usedMinutes = 65,
             limitMinutes = 60,
             onRequestExtension = {},

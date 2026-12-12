@@ -2,7 +2,6 @@
 <!-- US-31: daily streak card (in its own file to avoid merge conflicts in strings.xml) -->
 <resources>
     <string name="streak_title">Daily streak</string>
-    <string name="streak_icon_description">Streak</string>
     <string name="streak_loading">Loading&#8230;</string>
     <string name="streak_no_group_message">Create an app group to start your streak. Each day you use its apps for less than %1$d minutes adds one day.</string>
     <string name="streak_subtitle">Days in a row with your regulated apps under %1$d minutes. Today is in progress.</string>
