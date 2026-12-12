@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,37 +14,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.stopscrolling.R
 import com.example.stopscrolling.data.CapabilityPreferences
-import com.example.stopscrolling.data.LimitType
-import com.example.stopscrolling.data.TrustedPartner
 import com.example.stopscrolling.data.repository.CapabilityPreferencesRepository
-import com.example.stopscrolling.friendrequest.FriendUnlockRequestManager
-import com.example.stopscrolling.friendrequest.FriendUnlockTransport
-import com.example.stopscrolling.friendrequest.FriendUnlockTransportResult
-import com.example.stopscrolling.friendrequest.UnlockRequestPayload
-import com.example.stopscrolling.friendrequest.UnlockResponse
 import com.example.stopscrolling.ui.approval.APPROVAL_APPROVE_TAG
 import com.example.stopscrolling.ui.approval.APPROVAL_DENY_TAG
 import com.example.stopscrolling.ui.approval.ApprovalScreen
 import com.example.stopscrolling.ui.approval.ApprovalUiState
 import com.example.stopscrolling.ui.dashboard.StreakCard
 import com.example.stopscrolling.ui.dashboard.StreakUiState
-import com.example.stopscrolling.ui.friendrequest.FRIEND_UNLOCK_CANCEL_BUTTON_TAG
-import com.example.stopscrolling.ui.friendrequest.FRIEND_UNLOCK_DENIED_TAG
-import com.example.stopscrolling.ui.friendrequest.FriendUnlockContainer
-import com.example.stopscrolling.ui.friendrequest.FriendUnlockViewModel
-import com.example.stopscrolling.ui.onboarding.CAPABILITY_MATH_SWITCH_TAG
-import com.example.stopscrolling.ui.onboarding.CAPABILITY_WALK_SWITCH_TAG
-import com.example.stopscrolling.ui.onboarding.CapabilitySelectionScreen
-import com.example.stopscrolling.ui.onboarding.CapabilitySelectionViewModel
 import com.example.stopscrolling.ui.onboarding.WelcomeTutorialScreen
 import com.example.stopscrolling.ui.onboarding.WelcomeTutorialViewModel
 import com.example.stopscrolling.ui.overlay.HardLockScreen
-import com.example.stopscrolling.ui.overlay.OverlayContent
-import com.example.stopscrolling.ui.overlay.OverlayRequest
-import com.example.stopscrolling.ui.overlay.SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG
 import com.example.stopscrolling.ui.theme.StopScrollingTheme
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,13 +35,18 @@ import org.junit.runner.RunWith
 /**
  * End-to-end full app regression test suite for PC-04 (Adeline).
  *
- * Verifies core user journeys across all major screens and Sprint 5 additions:
- * 1. Onboarding & Welcome Tutorial (US-01).
- * 2. Onboarding Capability Selection (US-03).
- * 3. Soft Limit Overlay & Remote Bluetooth Unlock Flow (US-23, US-24, US-25).
- * 4. Remote Request Approval Screen (US-24).
- * 5. Hard Limit Overlay Enforcement (US-14).
- * 6. Usage Statistics & Streak Counter Card (US-31).
+ * These tests use the real screens, the real buttons and the real texts of the app.
+ * They verify core user journeys of the Sprint 5 additions:
+ * 1. Welcome tutorial (US-01): Next, Back, Get Started and Skip, and what is saved.
+ * 2. Remote request approval screen (US-24): touch targets and buttons.
+ * 3. Hard limit overlay (US-14): the way out.
+ * 4. Streak counter card (US-31): the number of days and the icon.
+ *
+ * Journeys that are already tested somewhere else are not repeated here:
+ * - Capability selection during onboarding: OnboardingCapabilitiesE2ETest.
+ * - Soft limit overlay with the Bluetooth friend request (approved and denied):
+ *   OverlayFriendUnlockIntegrationTest.
+ * - The Bluetooth flow between the two phones, without a phone: the TwoDeviceBluetooth* tests.
  */
 @RunWith(AndroidJUnit4::class)
 class FullAppRegressionE2ETest {
@@ -86,164 +75,85 @@ class FullAppRegressionE2ETest {
         }
     }
 
+    // The tutorial shows a loading spinner first: wait for a button of the real screen
+    private fun waitForButton(contentDescription: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule
+                .onAllNodesWithContentDescription(contentDescription)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+    }
+
+    private fun clickButton(contentDescription: String) {
+        waitForButton(contentDescription)
+        composeRule.onNodeWithContentDescription(contentDescription).performClick()
+    }
+
     @Test
-    fun regression_welcomeTutorial_navigatesAndCompletes() {
+    fun regression_welcomeTutorial_nextBackAndGetStarted_saveCompletionOnlyAtTheEnd() {
         val repo = FakeCapabilityRepo()
-        val viewModel = WelcomeTutorialViewModel(repository = repo)
         var finished = false
 
         composeRule.setContent {
             StopScrollingTheme {
                 WelcomeTutorialScreen(
-                    viewModel = viewModel,
+                    viewModel = WelcomeTutorialViewModel(repository = repo),
                     onCompleted = { finished = true }
                 )
             }
         }
 
-        composeRule.waitForIdle()
-        viewModel.completeTutorial()
+        val next = context.getString(R.string.tutorial_next_description)
+        val back = context.getString(R.string.tutorial_back_description)
+        val getStarted = context.getString(R.string.tutorial_get_started_description)
 
-        composeRule.waitForIdle()
-        assertTrue(finished)
+        // Page 1: groups and limits
+        waitForButton(next)
+        composeRule.onNodeWithText(context.getString(R.string.tutorial_groups_title)).assertIsDisplayed()
+
+        // Next: page 2
+        clickButton(next)
+        composeRule.onNodeWithText(context.getString(R.string.tutorial_challenges_title)).assertIsDisplayed()
+
+        // Back: page 1 again
+        clickButton(back)
+        composeRule.onNodeWithText(context.getString(R.string.tutorial_groups_title)).assertIsDisplayed()
+
+        // Next twice: page 3, the last one
+        clickButton(next)
+        clickButton(next)
+        composeRule.onNodeWithText(context.getString(R.string.tutorial_insights_title)).assertIsDisplayed()
+
+        // Nothing is saved before the last button
+        assertFalse(finished)
+        assertFalse(repo.isTutorialCompleted.value)
+
+        // Get Started finishes the tutorial and saves it
+        clickButton(getStarted)
+        composeRule.waitUntil(timeoutMillis = 5_000L) { finished }
         assertTrue(repo.isTutorialCompleted.value)
     }
 
     @Test
-    fun regression_capabilitySelection_togglesPreferencesAndCompletesOnboarding() {
+    fun regression_welcomeTutorial_skip_savesCompletion() {
         val repo = FakeCapabilityRepo()
-        val viewModel = CapabilitySelectionViewModel(repository = repo)
-        var onboardingDone = false
+        var finished = false
 
         composeRule.setContent {
             StopScrollingTheme {
-                CapabilitySelectionScreen(
-                    viewModel = viewModel,
-                    onCompleted = { onboardingDone = true }
+                WelcomeTutorialScreen(
+                    viewModel = WelcomeTutorialViewModel(repository = repo),
+                    onCompleted = { finished = true }
                 )
             }
         }
 
-        composeRule.onNodeWithTag(CAPABILITY_MATH_SWITCH_TAG).performClick()
-        composeRule.onNodeWithTag(CAPABILITY_WALK_SWITCH_TAG).performClick()
+        // Skip is available on the first page
+        clickButton(context.getString(R.string.tutorial_skip_description))
 
-        viewModel.completeOnboarding()
-
-        composeRule.waitForIdle()
-        assertTrue(onboardingDone)
-        assertTrue(repo.isOnboardingCompleted.value)
-    }
-
-    @Test
-    fun regression_softLimitOverlay_bluetoothUnlock_grantsExtensionOnceWhenApproved() {
-        var extensionGrantedCount = 0
-        val manager = FriendUnlockRequestManager(
-            transport = object : FriendUnlockTransport {
-                override suspend fun sendUnlockRequest(
-                    partnerAddress: String,
-                    payload: UnlockRequestPayload
-                ): FriendUnlockTransportResult {
-                    return FriendUnlockTransportResult.Response(
-                        UnlockResponse.Approved(payload.requestId)
-                    )
-                }
-            },
-            requestIdGenerator = { "req-regression-approve" }
-        )
-        val viewModel = FriendUnlockViewModel(
-            requestManager = manager,
-            partnerName = "Adeline's Phone",
-            partnerAddress = "AA:BB:CC:DD:EE:FF",
-            groupName = "Social Media"
-        )
-
-        composeRule.setContent {
-            StopScrollingTheme {
-                OverlayContent(
-                    request = OverlayRequest(
-                        groupId = 1,
-                        groupName = "Social Media",
-                        limitType = LimitType.SOFT,
-                        usedMinutes = 40,
-                        limitMinutes = 30
-                    ),
-                    onGoHome = {},
-                    onExtensionGranted = { extensionGrantedCount++ },
-                    friendUnlockContent = { onApproved, onCancel ->
-                        FriendUnlockContainer(
-                            viewModel = viewModel,
-                            onCancel = onCancel,
-                            onApproved = onApproved
-                        )
-                    }
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag(SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG).assertIsDisplayed().performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(1, extensionGrantedCount)
-    }
-
-    @Test
-    fun regression_softLimitOverlay_bluetoothUnlock_deniedStateKeepsOverlayBlocked() {
-        var extensionGrantedCount = 0
-        val manager = FriendUnlockRequestManager(
-            transport = object : FriendUnlockTransport {
-                override suspend fun sendUnlockRequest(
-                    partnerAddress: String,
-                    payload: UnlockRequestPayload
-                ): FriendUnlockTransportResult {
-                    return FriendUnlockTransportResult.Response(
-                        UnlockResponse.Denied(payload.requestId)
-                    )
-                }
-            },
-            requestIdGenerator = { "req-regression-deny" }
-        )
-        val viewModel = FriendUnlockViewModel(
-            requestManager = manager,
-            partnerName = "Adeline's Phone",
-            partnerAddress = "AA:BB:CC:DD:EE:FF",
-            groupName = "Social Media"
-        )
-
-        composeRule.setContent {
-            StopScrollingTheme {
-                OverlayContent(
-                    request = OverlayRequest(
-                        groupId = 1,
-                        groupName = "Social Media",
-                        limitType = LimitType.SOFT,
-                        usedMinutes = 40,
-                        limitMinutes = 30
-                    ),
-                    onGoHome = {},
-                    onExtensionGranted = { extensionGrantedCount++ },
-                    friendUnlockContent = { onApproved, onCancel ->
-                        FriendUnlockContainer(
-                            viewModel = viewModel,
-                            onCancel = onCancel,
-                            onApproved = onApproved
-                        )
-                    }
-                )
-            }
-        }
-
-        composeRule.onNodeWithTag(SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG).performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag(FRIEND_UNLOCK_DENIED_TAG).assertIsDisplayed()
-        assertEquals(0, extensionGrantedCount)
-
-        // Cancel returns to choices so Math/Walking options remain available
-        composeRule.onNodeWithTag(FRIEND_UNLOCK_CANCEL_BUTTON_TAG).performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag(SOFT_LIMIT_ASK_FRIEND_BUTTON_TAG).assertIsDisplayed()
-        assertEquals(0, extensionGrantedCount)
+        composeRule.waitUntil(timeoutMillis = 5_000L) { finished }
+        assertTrue(repo.isTutorialCompleted.value)
     }
 
     @Test
@@ -306,6 +216,17 @@ class FullAppRegressionE2ETest {
             }
         }
 
-        composeRule.onNodeWithText("5").assertIsDisplayed()
+        // The card shows "5 days" (a plural), not only "5"
+        composeRule
+            .onNodeWithText(context.resources.getQuantityString(R.plurals.streak_days, 5, 5))
+            .assertIsDisplayed()
+
+        // The icon has a content description for screen readers
+        composeRule
+            .onNodeWithContentDescription(
+                context.getString(R.string.streak_icon_description),
+                useUnmergedTree = true
+            )
+            .assertIsDisplayed()
     }
 }
