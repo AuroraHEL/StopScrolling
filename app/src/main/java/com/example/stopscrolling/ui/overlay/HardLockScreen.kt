@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
@@ -21,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,17 +55,27 @@ fun HardLockScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
-                .padding(32.dp),
+                // PC-03: Keep all content and the Go Home
+                // button reachable at large font sizes.
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = 24.dp,
+                    vertical = 32.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            // Decorative icon: the heading and message
+            // already explain why the app is locked.
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
                 modifier = Modifier.size(72.dp),
                 tint = MaterialTheme.colorScheme.error
             )
+
             Spacer(Modifier.height(24.dp))
+
             Text(
                 text = stringResource(
                     if (limitKind == LimitKind.WEEKLY) {
@@ -72,9 +86,17 @@ fun HardLockScreen(
                 ),
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        heading()
+                    }
             )
+
             Spacer(Modifier.height(12.dp))
+
+            // PC-03: Expose changes to the limit message
+            // through a polite accessibility live region.
             Text(
                 text = stringResource(
                     if (limitKind == LimitKind.WEEKLY) {
@@ -86,23 +108,77 @@ fun HardLockScreen(
                     groupName
                 ),
                 style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    }
             )
+
             Spacer(Modifier.height(32.dp))
+
             Button(
                 onClick = onGoHome,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
-                Text(stringResource(R.string.overlay_go_home))
+                Text(
+                    text = stringResource(R.string.overlay_go_home),
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
 }
 
+// ---------- Previews ----------
+
 @Preview(showBackground = true)
 @Composable
 private fun HardLockScreenPreview() {
     StopScrollingTheme {
-        HardLockScreen(groupName = "Social Media", limitMinutes = 90, onGoHome = {})
+        HardLockScreen(
+            groupName = "Social Media",
+            limitMinutes = 90,
+            onGoHome = {}
+        )
+    }
+}
+
+// PC-03: Preview the weekly hard-limit state.
+@Preview(
+    name = "Weekly Hard Limit",
+    showBackground = true
+)
+@Composable
+private fun HardLockScreenWeeklyPreview() {
+    StopScrollingTheme {
+        HardLockScreen(
+            groupName = "Social Media",
+            limitMinutes = 600,
+            onGoHome = {},
+            limitKind = LimitKind.WEEKLY
+        )
+    }
+}
+
+// PC-03: Inspect layout at 200% font scaling.
+@Preview(
+    name = "Large Font - 200%",
+    showBackground = true,
+    fontScale = 2.0f,
+    widthDp = 320,
+    heightDp = 640
+)
+@Composable
+private fun HardLockScreenLargeFontPreview() {
+    StopScrollingTheme {
+        HardLockScreen(
+            groupName = "Social Media and Entertainment",
+            limitMinutes = 90,
+            onGoHome = {}
+        )
     }
 }

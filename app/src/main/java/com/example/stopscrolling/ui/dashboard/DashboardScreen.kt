@@ -2,9 +2,7 @@ package com.example.stopscrolling.ui.dashboard
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,10 +40,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -98,7 +99,7 @@ fun DashboardScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(R.string.app_name))
+                    Text(stringResource(R.string.app_name), modifier = Modifier.semantics { heading() })
                 },
                 actions = {
                     IconButton(onClick = onSettingsClick) {
@@ -113,99 +114,67 @@ fun DashboardScreen(
         }
     ) { padding ->
 
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
                 .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DailyUsageCard(
-                state = dailyUsageState,
-                onOpenUsageSettings = onOpenUsageSettings,
-                onClick = onDailyUsageCardClick
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            // US-31: daily streak
-            StreakCard(
-                state = streakState,
-                hasGroups = groups.isNotEmpty()
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            // US-29: Link to the weekly and monthly charts.
-            if (onStatisticsClick != null) {
-                OutlinedButton(
-                    onClick = onStatisticsClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(R.string.statistics_open_button))
-                }
-
-                Spacer(Modifier.height(16.dp))
-            }
-
-            Button(
-                onClick = onNewGroupClick,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null
+            item {
+                DailyUsageCard(
+                    state = dailyUsageState,
+                    onOpenUsageSettings = onOpenUsageSettings,
+                    onClick = onDailyUsageCardClick
                 )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(stringResource(R.string.new_group))
             }
-
-            Spacer(Modifier.height(16.dp))
-
-            if (groups.isEmpty()) {
-
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+            item {
+                StreakCard(state = streakState, hasGroups = groups.isNotEmpty())
+            }
+            if (onStatisticsClick != null) {
+                item {
+                    OutlinedButton(
+                        onClick = onStatisticsClick,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.statistics_open_button))
+                    }
+                }
+            }
+            item {
+                Button(
+                    onClick = onNewGroupClick,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.new_group))
+                }
+            }
+            if (groups.isEmpty()) {
+                item {
                     Text(
                         text = stringResource(R.string.no_groups_yet),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                         textAlign = TextAlign.Center
                     )
                 }
-
             } else {
-
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(
-                        items = groups,
-                        key = { it.group.id }
-                    ) { item ->
-
-                        // US-09: Check for scheduled group deletion.
-                        val isPendingDeletion = pendingChanges.any { change ->
-                            change.groupId == item.group.id &&
-                                    change.changeType ==
-                                    PendingChangeType.DELETE_GROUP.name
-                        }
-
-                        GroupCard(
-                            item = item,
-                            isPendingDeletion = isPendingDeletion,
-                            onEditLimitClick = {
-                                onClearLimitUpdateError()
-                                editingGroup = item
-                            },
-                            onEditGroupClick = {
-                                onEditGroupClick(item.group.id)
-                            }
-                        )
+                items(items = groups, key = { it.group.id }) { item ->
+                    val isPendingDeletion = pendingChanges.any { change ->
+                        change.groupId == item.group.id &&
+                                change.changeType == PendingChangeType.DELETE_GROUP.name
                     }
+                    GroupCard(
+                        item = item,
+                        isPendingDeletion = isPendingDeletion,
+                        onEditLimitClick = {
+                            onClearLimitUpdateError()
+                            editingGroup = item
+                        },
+                        onEditGroupClick = { onEditGroupClick(item.group.id) }
+                    )
                 }
             }
         }
@@ -268,7 +237,8 @@ private fun GroupCard(
 
             Text(
                 text = item.group.name,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }
             )
 
             Text(
@@ -370,20 +340,22 @@ private fun GroupCard(
             }
 
             // Edit Limit and Edit Group buttons.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
                 OutlinedButton(
                     onClick = onEditLimitClick,
-                    enabled = !isPendingDeletion
+                    enabled = !isPendingDeletion,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(stringResource(R.string.edit_limit))
                 }
 
                 OutlinedButton(
                     onClick = onEditGroupClick,
-                    enabled = !isPendingDeletion
+                    enabled = !isPendingDeletion,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("Edit Group")
                 }
@@ -465,7 +437,7 @@ private fun EditLimitDialog(
         onDismissRequest = onDismiss,
 
         title = {
-            Text(stringResource(R.string.edit_time_limit))
+            Text(stringResource(R.string.edit_time_limit), modifier = Modifier.semantics { heading() })
         },
 
         text = {
@@ -536,11 +508,12 @@ private fun EditLimitDialog(
 
                 Text(
                     text = stringResource(R.string.limit_type),
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() }
                 )
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
 
                     FilterChip(
@@ -549,6 +522,7 @@ private fun EditLimitDialog(
                             selectedType = LimitType.HARD
                         },
                         enabled = !isSaving,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         label = {
                             Text(stringResource(R.string.hard_limit))
                         }
@@ -560,6 +534,7 @@ private fun EditLimitDialog(
                             selectedType = LimitType.SOFT
                         },
                         enabled = !isSaving,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         label = {
                             Text(stringResource(R.string.soft_limit))
                         }
@@ -619,6 +594,7 @@ private fun EditLimitDialog(
                             R.string.limit_update_error
                         ),
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.stopscrolling.R
 import com.example.stopscrolling.challenge.ChallengeType
 import com.example.stopscrolling.data.LimitKind
 import com.example.stopscrolling.data.LimitType
+import com.example.stopscrolling.ui.theme.StopScrollingTheme
 
 /** What the overlay must show. */
 data class OverlayRequest(
@@ -71,6 +77,7 @@ fun OverlayContent(
             modifier = modifier,
             limitKind = request.limitKind
         )
+
         LimitType.SOFT -> {
             var showChallenge by remember(request.groupId, request.limitKind) { mutableStateOf(false) }
             var showFriendUnlock by remember(request.groupId, request.limitKind) { mutableStateOf(false) }
@@ -154,16 +161,58 @@ private fun ChallengePlaceholder(onCancel: () -> Unit) {
         color = MaterialTheme.colorScheme.background
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().systemBarsPadding().padding(32.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = stringResource(R.string.overlay_challenge_placeholder),
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
+
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onCancel) { Text(stringResource(R.string.back)) }
+
+            Button(
+                onClick = onCancel,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.back),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
+    }
+}
+
+// ---------- Previews ----------
+
+@Preview(name = "Challenge Placeholder", showBackground = true)
+@Composable
+private fun ChallengePlaceholderPreview() {
+    StopScrollingTheme {
+        ChallengePlaceholder(onCancel = {})
+    }
+}
+
+@Preview(
+    name = "Challenge Placeholder - Large Font 200%",
+    showBackground = true,
+    fontScale = 2.0f,
+    widthDp = 320,
+    heightDp = 640
+)
+@Composable
+private fun ChallengePlaceholderLargeFontPreview() {
+    StopScrollingTheme {
+        ChallengePlaceholder(onCancel = {})
     }
 }

@@ -35,9 +35,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -118,7 +121,7 @@ fun WalkingChallengeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(if (LocalDensity.current.fontScale >= 1.5f) 12.dp else 24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -156,7 +159,10 @@ fun WalkingChallengeScreen(
                             .heightIn(min = 48.dp)
                             .testTag(WALKING_CHALLENGE_CANCEL_BUTTON_TAG)
                     ) {
-                        Text(stringResource(R.string.walking_challenge_cancel))
+                        Text(
+                            text = stringResource(R.string.walking_challenge_cancel),
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
@@ -186,14 +192,17 @@ private fun StepProgressCard(state: WalkingChallengeUiState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(if (LocalDensity.current.fontScale >= 1.5f) 12.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.isCompleted) {
                 Row(
-                    modifier = Modifier.testTag(WALKING_CHALLENGE_COMPLETED_TAG),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(WALKING_CHALLENGE_COMPLETED_TAG)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                 ) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
@@ -205,7 +214,8 @@ private fun StepProgressCard(state: WalkingChallengeUiState) {
                         text = stringResource(R.string.walking_challenge_completed_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f).semantics { heading() }
                     )
                 }
 
@@ -291,12 +301,12 @@ private fun SensorUnavailableCard(onBackToChoices: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(if (LocalDensity.current.fontScale >= 1.5f) 12.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
                 Icon(
                     imageVector = Icons.Default.Warning,
@@ -305,7 +315,8 @@ private fun SensorUnavailableCard(onBackToChoices: () -> Unit) {
                 Text(
                     text = stringResource(R.string.walking_challenge_sensor_unavailable_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
             }
 
@@ -314,7 +325,8 @@ private fun SensorUnavailableCard(onBackToChoices: () -> Unit) {
             Text(
                 text = stringResource(R.string.walking_challenge_sensor_unavailable_message),
                 style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
 
             Spacer(Modifier.height(16.dp))
@@ -326,7 +338,10 @@ private fun SensorUnavailableCard(onBackToChoices: () -> Unit) {
                     .heightIn(min = 48.dp)
                     .testTag(WALKING_CHALLENGE_CANCEL_BUTTON_TAG)
             ) {
-                Text(stringResource(R.string.walking_challenge_back_to_choices))
+                Text(
+                    text = stringResource(R.string.walking_challenge_back_to_choices),
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
@@ -376,4 +391,18 @@ private fun WalkingChallengeSensorUnavailablePreview() {
             onCancel = {}
         )
     }
+}
+
+@Preview(name = "Walking - Large Font 200%", showBackground = true,
+    fontScale = 2f, widthDp = 320, heightDp = 640)
+@Composable
+private fun WalkingChallengeLargeFontPreview() {
+    WalkingChallengeTrackingPreview()
+}
+
+@Preview(name = "Sensor Unavailable - Large Font 200%", showBackground = true,
+    fontScale = 2f, widthDp = 320, heightDp = 640)
+@Composable
+private fun WalkingChallengeUnavailableLargeFontPreview() {
+    WalkingChallengeSensorUnavailablePreview()
 }

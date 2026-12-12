@@ -3,6 +3,9 @@ package com.example.stopscrolling.ui.statistics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -86,16 +90,31 @@ fun MonthlyBarChart(
 
                 Spacer(Modifier.height(16.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    data.weeks.forEach { week ->
-                        MonthlyBarColumn(
-                            week = week,
-                            modifier = Modifier.weight(1f)
-                        )
+                // PC-03: Use a readable list when chart labels would be cramped.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (LocalDensity.current.fontScale >= 1.5f || maxWidth < 280.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            data.weeks.forEach { week ->
+                                MonthlyBarColumn(
+                                    week = week,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    expanded = true
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            data.weeks.forEach { week ->
+                                MonthlyBarColumn(
+                                    week = week,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -142,7 +161,7 @@ private fun MonthlyChartSummary(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .testTag(MONTHLY_CHART_SUMMARY_TAG)
-            .semantics {
+            .clearAndSetSemantics {
                 contentDescription = summaryDescription
             }
     )
@@ -158,7 +177,7 @@ private fun MonthlyChartNoDataState() {
             .fillMaxWidth()
             .padding(vertical = 24.dp, horizontal = 8.dp)
             .testTag(MONTHLY_CHART_SUMMARY_TAG)
-            .semantics(mergeDescendants = true) {
+            .clearAndSetSemantics {
                 contentDescription = "$title. $subtitle"
             },
         horizontalAlignment = Alignment.CenterHorizontally
@@ -181,7 +200,8 @@ private fun MonthlyChartNoDataState() {
 @Composable
 private fun MonthlyBarColumn(
     week: MonthlyBarWeek,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    expanded: Boolean = false
 ) {
     val total = week.totalMillis
     val valueText = if (total != null) {
@@ -241,6 +261,35 @@ private fun MonthlyBarColumn(
     }
     val zeroBarColor = MaterialTheme.colorScheme.outline
     val noDataStrokeColor = MaterialTheme.colorScheme.outlineVariant
+
+    if (expanded) {
+        Column(
+            modifier = modifier
+                .testTag(monthlyBarTestTag(week.weekNumber))
+                .clearAndSetSemantics { contentDescription = barDescription }
+        ) {
+            Text(barDescription, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(6.dp))
+            when {
+                total == null -> NoDataBarPlaceholder(
+                    strokeColor = noDataStrokeColor,
+                    modifier = Modifier.width(24.dp).height(MONTHLY_NO_DATA_BOX_HEIGHT)
+                )
+                total == 0L -> Box(
+                    Modifier.width(3.dp).height(12.dp).background(zeroBarColor)
+                )
+                else -> Box(Modifier.fillMaxWidth().height(12.dp)) {
+                    Box(
+                        Modifier.fillMaxWidth(week.barFraction.coerceIn(0f, 1f))
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(barColor)
+                    )
+                }
+            }
+        }
+        return
+    }
 
     Column(
         modifier = modifier
@@ -328,14 +377,15 @@ private fun MonthlyBarColumn(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthlyChartLegend() {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         LegendChip(
             color = MaterialTheme.colorScheme.primary,

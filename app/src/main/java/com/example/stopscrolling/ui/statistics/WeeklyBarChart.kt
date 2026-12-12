@@ -4,6 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +29,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -94,16 +98,24 @@ fun WeeklyBarChart(
 
                 Spacer(Modifier.height(16.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    data.days.forEach { day ->
-                        WeeklyBarColumn(
-                            day = day,
-                            modifier = Modifier.weight(1f)
-                        )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val largeText = LocalDensity.current.fontScale >= 1.5f
+                    if (largeText || maxWidth < 280.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            data.days.forEach { day ->
+                                WeeklyBarColumn(day = day, modifier = Modifier.fillMaxWidth(), expanded = true)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            data.days.forEach { day ->
+                                WeeklyBarColumn(day = day, modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
 
@@ -138,7 +150,7 @@ private fun WeeklyChartSummary(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .testTag(WEEKLY_CHART_SUMMARY_TAG)
-            .semantics {
+            .clearAndSetSemantics {
                 contentDescription = summaryDescription
             }
     )
@@ -154,7 +166,7 @@ private fun WeeklyChartNoDataState() {
             .fillMaxWidth()
             .padding(vertical = 24.dp, horizontal = 8.dp)
             .testTag(WEEKLY_CHART_SUMMARY_TAG)
-            .semantics(mergeDescendants = true) {
+            .clearAndSetSemantics {
                 contentDescription = "$title. $subtitle"
             },
         horizontalAlignment = Alignment.CenterHorizontally
@@ -177,7 +189,8 @@ private fun WeeklyChartNoDataState() {
 @Composable
 private fun WeeklyBarColumn(
     day: WeeklyBarDay,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    expanded: Boolean = false
 ) {
     val shortLabel = weekdayShortLabel(day.weekday)
     val fullLabel = weekdayFullLabel(day.weekday)
@@ -218,6 +231,33 @@ private fun WeeklyBarColumn(
     }
     val zeroBarColor = MaterialTheme.colorScheme.outline
     val noDataStrokeColor = MaterialTheme.colorScheme.outlineVariant
+
+    if (expanded) {
+        Column(
+            modifier = modifier
+                .testTag(weeklyBarTestTag(day.weekday))
+                .clearAndSetSemantics { contentDescription = barDescription }
+        ) {
+            Text(barDescription, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(6.dp))
+            when {
+                day.totalMillis == null -> NoDataBarPlaceholder(
+                    strokeColor = noDataStrokeColor,
+                    modifier = Modifier.width(24.dp).height(NO_DATA_BOX_HEIGHT)
+                )
+                day.totalMillis == 0L -> Box(
+                    Modifier.width(3.dp).height(12.dp).background(zeroBarColor)
+                )
+                else -> Box(Modifier.fillMaxWidth().height(12.dp)) {
+                    Box(
+                        Modifier.fillMaxWidth(day.barFraction.coerceIn(0f, 1f))
+                            .height(12.dp).clip(RoundedCornerShape(4.dp)).background(barColor)
+                    )
+                }
+            }
+        }
+        return
+    }
 
     Column(
         modifier = modifier
@@ -319,14 +359,15 @@ internal fun NoDataBarPlaceholder(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WeeklyChartLegend() {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         LegendChip(
             color = MaterialTheme.colorScheme.primary,
