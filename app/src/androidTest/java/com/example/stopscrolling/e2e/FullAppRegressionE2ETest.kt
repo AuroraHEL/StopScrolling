@@ -93,12 +93,14 @@ class FullAppRegressionE2ETest {
     @Test
     fun regression_welcomeTutorial_nextBackAndGetStarted_saveCompletionOnlyAtTheEnd() {
         val repo = FakeCapabilityRepo()
+        // Created before setContent: a ViewModel must not be built inside a composable
+        val viewModel = WelcomeTutorialViewModel(repository = repo)
         var finished = false
 
         composeRule.setContent {
             StopScrollingTheme {
                 WelcomeTutorialScreen(
-                    viewModel = WelcomeTutorialViewModel(repository = repo),
+                    viewModel = viewModel,
                     onCompleted = { finished = true }
                 )
             }
@@ -138,12 +140,14 @@ class FullAppRegressionE2ETest {
     @Test
     fun regression_welcomeTutorial_skip_savesCompletion() {
         val repo = FakeCapabilityRepo()
+        // Created before setContent: a ViewModel must not be built inside a composable
+        val viewModel = WelcomeTutorialViewModel(repository = repo)
         var finished = false
 
         composeRule.setContent {
             StopScrollingTheme {
                 WelcomeTutorialScreen(
-                    viewModel = WelcomeTutorialViewModel(repository = repo),
+                    viewModel = viewModel,
                     onCompleted = { finished = true }
                 )
             }
