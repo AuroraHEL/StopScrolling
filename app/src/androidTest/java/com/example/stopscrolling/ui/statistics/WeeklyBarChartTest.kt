@@ -1,6 +1,5 @@
 package com.example.stopscrolling.ui.statistics
 
-import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -112,11 +111,12 @@ class WeeklyBarChartTest {
             .onNodeWithTag(weeklyBarTestTag(WeekdaySlot.WEDNESDAY))
             .assertContentDescriptionEquals(expectedWedDesc)
 
+        // Verify the complete accessibility summary, including
+        // total usage duration and the number of recorded days.
         composeRule
             .onNodeWithTag(WEEKLY_CHART_SUMMARY_TAG)
-            .assertContentDescriptionContains(
-                context.getString(R.string.duration_hours, 3),
-                substring = true
+            .assertContentDescriptionEquals(
+                "Weekly screen time total: 3 h across 2 days recorded."
             )
     }
 

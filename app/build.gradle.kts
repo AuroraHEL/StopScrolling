@@ -76,9 +76,15 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
 
     // PC-04: Automated Accessibility Testing
+    // The dependency version is managed by the Compose BOM.
     androidTestImplementation(libs.androidx.compose.ui.test.accessibility)
 
-// PC-04: Align app and Android test dependency versions
+    // PC-04: Align shared dependencies between the debug app and Android tests.
+    // Accessibility testing and Room testing introduce transitive dependency
+    // version conflicts involving Concurrent Futures, Kotlinx Serialization,
+    // Guava, Error Prone annotations, and Checker Qual.
+    // Align these versions to prevent Android test dependency resolution failures.
+    // Keep the alignment debug-only to avoid affecting release dependencies.
     debugImplementation("androidx.concurrent:concurrent-futures:1.2.0")
     debugImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
     debugImplementation(platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1"))

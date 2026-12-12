@@ -1,6 +1,6 @@
 package com.example.stopscrolling.ui.statistics
 
-import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -109,13 +109,13 @@ class StatisticsScreenTest {
             .assertIsSelected()
         composeRule.onNodeWithTag(MONTHLY_CHART_SUMMARY_TAG).assertIsDisplayed()
 
-        // Week 2 (Dec 7 to 13) is the current week: its bar says which days it covers.
+        // Verify the complete accessibility description of the current week,
+        // including its week number, date range, and total usage duration.
         composeRule
             .onNodeWithTag(monthlyBarTestTag(2))
             .assertIsDisplayed()
-            .assertContentDescriptionContains(
-                context.getString(R.string.monthly_chart_spoken_days_range, 7, 13),
-                substring = true
+            .assertContentDescriptionEquals(
+                "Week 2 (current week), days 7 to 13, 1 h 5 min"
             )
     }
 
@@ -133,7 +133,9 @@ class StatisticsScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag(statisticsPeriodTestTag(StatisticsPeriod.MONTH)).performClick()
+        composeRule
+            .onNodeWithTag(statisticsPeriodTestTag(StatisticsPeriod.MONTH))
+            .performClick()
 
         assertEquals(StatisticsPeriod.MONTH, selected)
     }
