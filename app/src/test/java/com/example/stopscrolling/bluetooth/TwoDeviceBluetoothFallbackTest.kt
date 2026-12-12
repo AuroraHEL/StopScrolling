@@ -7,6 +7,7 @@ import com.example.stopscrolling.friendrequest.FriendUnlockTransport
 import com.example.stopscrolling.friendrequest.FriendUnlockTransportResult
 import com.example.stopscrolling.friendrequest.UnlockRequestPayload
 import com.example.stopscrolling.friendrequest.UnlockResponse
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -138,8 +139,9 @@ class TwoDeviceBluetoothFallbackTest {
         delay(100L)
         assertTrue(manager.state.value is FriendUnlockState.WaitingForResponse)
 
-        manager.reset()
-        job.cancel()
+        // The manager must go back to Idle by itself when the caller cancels (for example when
+        // the user closes the overlay). cancelAndJoin waits until the cancellation is handled.
+        job.cancelAndJoin()
 
         assertEquals(FriendUnlockState.Idle, manager.state.value)
         assertFalse(manager.consumeApprovalForExtension("req-cancel"))

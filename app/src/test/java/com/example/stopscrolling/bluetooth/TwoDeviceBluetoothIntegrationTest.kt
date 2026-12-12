@@ -256,13 +256,10 @@ class TwoDeviceBluetoothIntegrationTest {
 
         val result = managerA.sendRequest(partnerAddress = partnerMac, groupName = "Social")
 
+        // The connection works, then the write fails: this is a lost connection. It is not an
+        // offline partner (the connection was opened) and not a timeout (it fails at once).
         assertTrue(result is FriendUnlockState.Error)
-        val errorState = result as FriendUnlockState.Error
-        assertTrue(
-            errorState.error == FriendUnlockError.PARTNER_OFFLINE ||
-                errorState.error == FriendUnlockError.CONNECTION_LOST ||
-                errorState.error == FriendUnlockError.TIMEOUT
-        )
+        assertEquals(FriendUnlockError.CONNECTION_LOST, (result as FriendUnlockState.Error).error)
 
         // Verify overlay extension cannot be consumed
         assertFalse(managerA.consumeApprovalForExtension("req-disconnect"))
