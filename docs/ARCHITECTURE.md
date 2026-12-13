@@ -391,6 +391,8 @@ The user can ask the trusted partner for more time on a **soft limit**. A hard l
 | `app/src/test` | unit tests (JVM, no phone) | rules, ViewModels with fake repositories, the Bluetooth client and server with fake connections, the unlock messages, the request manager and the Bluetooth transport of the phone that asks |
 | `app/src/androidTest` | instrumented tests (emulator or phone) | Room migrations, repositories with a real database, overlay and UI screens (including the friend unlock inside the overlay), the background service end to end, and the end-to-end flows in the `e2e` folder (onboarding, permission denied, walking challenge extension) |
 
+Many screen tests in `app/src/androidTest` also check accessibility (PC-03, PC-04). The tests of the approval, friend unlock, welcome tutorial and trusted partner screens turn on the automatic accessibility checks of Compose (`enableAccessibilityChecks`). They also check that titles are headings for screen readers, that the result on the approval screen is announced (live region), and that its buttons are at least 48 dp high.
+
 Unit tests are grouped by package (`bluetooth`, `challenge`, `data`, `friendrequest`, `pedometer`, `permission`, `ui`, `usage`, `util`). In Android Studio: right-click the folder `app/src/test/java/com/example/stopscrolling` and run the tests.
 
 ## Demo data (PC-06)
