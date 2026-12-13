@@ -3,6 +3,9 @@ package com.example.stopscrolling.ui.usagebreakdown
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.ImageView
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,12 +46,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -91,7 +96,7 @@ fun UsageBreakdownScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back)
@@ -139,6 +144,7 @@ private fun LoadingBreakdownState() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -147,6 +153,7 @@ private fun LoadingBreakdownState() {
         Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.usage_breakdown_loading),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -160,6 +167,7 @@ private fun PermissionMissingState(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -180,18 +188,19 @@ private fun PermissionMissingState(
                     Text(
                         text = stringResource(R.string.usage_breakdown_title),
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.weight(1f).semantics { heading() }
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.usage_breakdown_permission_missing),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = onOpenUsageSettings,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(stringResource(R.string.usage_breakdown_open_settings))
                 }
@@ -207,6 +216,7 @@ private fun ErrorBreakdownState(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -227,18 +237,19 @@ private fun ErrorBreakdownState(
                     Text(
                         text = stringResource(R.string.usage_breakdown_title),
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.weight(1f).semantics { heading() }
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.usage_breakdown_error),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = onRetry,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(stringResource(R.string.usage_breakdown_retry))
                 }
@@ -252,18 +263,21 @@ private fun EmptyBreakdownState() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = stringResource(R.string.usage_breakdown_empty_title),
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.usage_breakdown_empty_subtitle),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -318,18 +332,21 @@ private fun TotalSummaryCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.usage_breakdown_total_label),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleSmall
             )
             Spacer(Modifier.height(4.dp))
-            Text(
-                text = formatUsageDurationMillis(totalDurationMillis),
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = pluralStringResource(R.plurals.apps_count, appCount, appCount),
-                style = MaterialTheme.typography.bodySmall
-            )
+            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    text = formatUsageDurationMillis(totalDurationMillis),
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = pluralStringResource(R.plurals.apps_count, appCount, appCount),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }
@@ -365,55 +382,72 @@ private fun AppUsageBreakdownRow(
 
         Spacer(Modifier.width(12.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = item.appName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
-                )
-                Text(
-                    text = durationText,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            val useVerticalLayout = maxWidth < 220.dp ||
+                    LocalDensity.current.fontScale >= 1.5f
 
-            Spacer(Modifier.height(6.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LinearProgressIndicator(
-                    progress = { barProgress },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .testTag(usageBarTestTag(item.packageName)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = stringResource(R.string.usage_breakdown_percentage, percent),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (useVerticalLayout) {
+                    Text(item.appName, style = MaterialTheme.typography.bodyLarge)
+                    Text(durationText, style = MaterialTheme.typography.labelLarge)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = item.appName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = durationText,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                if (useVerticalLayout) {
+                    UsageProgressBar(item.packageName, barProgress, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(4.dp))
+                    UsagePercentage(percent)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        UsageProgressBar(item.packageName, barProgress, Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        UsagePercentage(percent)
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun UsageProgressBar(packageName: String, progress: Float, modifier: Modifier) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = modifier
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .testTag(usageBarTestTag(packageName)),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceVariant
+    )
+}
+
+@Composable
+private fun UsagePercentage(percent: Int) {
+    Text(
+        text = stringResource(R.string.usage_breakdown_percentage, percent),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -426,6 +460,7 @@ private fun AppIconOrFallback(
             factory = { context ->
                 ImageView(context).apply {
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    contentDescription = null
                 }
             },
             update = { imageView ->
