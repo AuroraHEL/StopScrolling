@@ -1,45 +1,46 @@
 package com.example.stopscrolling.data.repository
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.stopscrolling.data.TrustedPartner
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /*
- * Tests the real DataStore code with a temporary file, so no phone is needed.
+ * Tests the repository with a DataStore that keeps the data in memory.
+ * The real DataStore writes a temporary file and renames it. On Windows this
+ * rename fails when the file already exists, so a test that saves twice failed.
+ * With an in-memory DataStore the tests do not depend on the computer.
  */
 class TrustedPartnerRepositoryTest {
 
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
+    /*
+     * A DataStore that does not use any file. edit() calls updateData(),
+     * so the repository works the same way as with the real DataStore.
+     */
+    private class InMemoryDataStore : DataStore<Preferences> {
+        private val state = MutableStateFlow(emptyPreferences())
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        override val data: Flow<Preferences> = state
 
-    @After
-    fun tearDown() {
-        scope.cancel()
-    }
-
-    private fun createDataStore(): DataStore<Preferences> {
-        return PreferenceDataStoreFactory.create(scope = scope) {
-            File(temporaryFolder.root, "partner.preferences_pb")
+        override suspend fun updateData(
+            transform: suspend (t: Preferences) -> Preferences
+        ): Preferences {
+            val updated = transform(state.value)
+            state.value = updated
+            return updated
         }
     }
+
+    private fun createDataStore(): DataStore<Preferences> = InMemoryDataStore()
 
     private val pixel = TrustedPartner(name = "Pixel", address = "AA:AA:AA:AA:AA:01")
     private val galaxy = TrustedPartner(name = "Galaxy", address = "AA:AA:AA:AA:AA:02")
