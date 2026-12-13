@@ -35,6 +35,9 @@ The application allows users to organize apps into groups, monitor their usage, 
 
 - **🧮 Math Challenge:** Solve a mathematical problem to receive additional usage time.
 - **🏃 Walking Challenge:** Complete a physical activity challenge using device sensors.
+
+### Trusted Partner Extension
+
 - **📶 Friend Unlock:** Request additional usage time from a trusted accountability partner through Bluetooth.
 
 ### Future Improvements
@@ -44,7 +47,32 @@ The application allows users to organize apps into groups, monitor their usage, 
 
 ## 📱 Screenshots
 
-<!-- Add screenshots of the final application here before submission. -->
+<table>
+  <tr>
+    <td><img src="./docs/Screenshot_20261210_060528.png" alt="Application screenshot 1" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_060715.png" alt="Application screenshot 2" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_060733.png" alt="Application screenshot 3" width="240"></td>
+  </tr>
+  <tr>
+    <td><img src="./docs/Screenshot_20261210_060803.png" alt="Application screenshot 4" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_061237.png" alt="Application screenshot 5" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_061255.png" alt="Application screenshot 6" width="240"></td>
+  </tr>
+  <tr>
+    <td><img src="./docs/Screenshot_20261210_061327.png" alt="Application screenshot 7" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_061344.png" alt="Application screenshot 8" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_061429.png" alt="Application screenshot 9" width="240"></td>
+  </tr>
+  <tr>
+    <td><img src="./docs/Screenshot_20261210_061457.png" alt="Application screenshot 10" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_061635.png" alt="Application screenshot 11" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_061819.png" alt="Application screenshot 12" width="240"></td>
+  </tr>
+  <tr>
+    <td><img src="./docs/Screenshot_20261210_061943.png" alt="Application screenshot 13" width="240"></td>
+    <td><img src="./docs/Screenshot_20261210_062005.png" alt="Application screenshot 14" width="240"></td>
+  </tr>
+</table>
 
 ## 🧰 Technology Stack
 
@@ -198,7 +226,7 @@ The friend unlock feature allows users to request additional usage time from a t
 
 1. Create an app group with a soft usage limit.
 2. Use an application in the group until its usage limit is reached.
-3. Select the friend unlock option from the available extension challenges.
+3. Tap **Ask a trusted friend** on the Soft Limit screen. This separate button is shown only when a trusted partner is configured and the required Bluetooth permission has been granted.
 4. Send an extension request to the configured trusted partner.
 5. Wait for the partner's response.
 
