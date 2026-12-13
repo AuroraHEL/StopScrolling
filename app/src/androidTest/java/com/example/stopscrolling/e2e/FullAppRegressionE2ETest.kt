@@ -40,7 +40,8 @@ import org.junit.runner.RunWith
  * 1. Welcome tutorial (US-01): Next, Back, Get Started and Skip, and what is saved.
  * 2. Remote request approval screen (US-24): touch targets and buttons.
  * 3. Hard limit overlay (US-14): the way out.
- * 4. Streak counter card (US-31): the number of days and the icon.
+ * 4. Streak counter card (US-31): the number of days (the decorative icon is checked by
+ *    StreakCardTest).
  *
  * Journeys that are already tested somewhere else are not repeated here:
  * - Capability selection during onboarding: OnboardingCapabilitiesE2ETest.
@@ -207,7 +208,7 @@ class FullAppRegressionE2ETest {
     }
 
     @Test
-    fun regression_streakCard_rendersStreakCountAndActiveIcon() {
+    fun regression_streakCard_rendersStreakCountInDays() {
         composeRule.setContent {
             StopScrollingTheme {
                 StreakCard(
@@ -220,17 +221,10 @@ class FullAppRegressionE2ETest {
             }
         }
 
-        // The card shows "5 days" (a plural), not only "5"
+        // The card shows "5 days" (a plural), not only "5".
+        // The icon is decorative: StreakCardTest checks it.
         composeRule
             .onNodeWithText(context.resources.getQuantityString(R.plurals.streak_days, 5, 5))
-            .assertIsDisplayed()
-
-        // The icon has a content description for screen readers
-        composeRule
-            .onNodeWithContentDescription(
-                context.getString(R.string.streak_icon_description),
-                useUnmergedTree = true
-            )
             .assertIsDisplayed()
     }
 }
