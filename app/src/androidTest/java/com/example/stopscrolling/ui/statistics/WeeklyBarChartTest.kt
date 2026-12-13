@@ -43,21 +43,29 @@ class WeeklyBarChartTest {
             timeZone = utc
         )
 
+        val title = context.getString(R.string.weekly_chart_no_data_title)
+        val subtitle = context.getString(R.string.weekly_chart_no_data_subtitle)
+
         composeRule.setContent {
             StopScrollingTheme {
                 WeeklyBarChart(data = emptyData)
             }
         }
 
+        // Verify the visible text inside the cleared semantics container.
         composeRule
-            .onNodeWithText(context.getString(R.string.weekly_chart_no_data_title))
+            .onNodeWithText(title, useUnmergedTree = true)
             .assertIsDisplayed()
+
         composeRule
-            .onNodeWithText(context.getString(R.string.weekly_chart_no_data_subtitle))
+            .onNodeWithText(subtitle, useUnmergedTree = true)
             .assertIsDisplayed()
+
+        // Verify the combined screen-reader description.
         composeRule
             .onNodeWithTag(WEEKLY_CHART_SUMMARY_TAG)
             .assertIsDisplayed()
+            .assertContentDescriptionEquals("$title. $subtitle")
     }
 
     @Test
@@ -91,10 +99,12 @@ class WeeklyBarChartTest {
             context.getString(R.string.weekday_full_mon),
             context.getString(R.string.duration_hours, 1)
         )
+
         val expectedTueDesc = context.getString(
             R.string.weekly_chart_bar_description_no_data,
             context.getString(R.string.weekday_full_tue)
         )
+
         val expectedWedDesc = context.getString(
             R.string.weekly_chart_bar_description_today,
             context.getString(R.string.weekday_full_wed),
@@ -104,9 +114,11 @@ class WeeklyBarChartTest {
         composeRule
             .onNodeWithTag(weeklyBarTestTag(WeekdaySlot.MONDAY))
             .assertContentDescriptionEquals(expectedMonDesc)
+
         composeRule
             .onNodeWithTag(weeklyBarTestTag(WeekdaySlot.TUESDAY))
             .assertContentDescriptionEquals(expectedTueDesc)
+
         composeRule
             .onNodeWithTag(weeklyBarTestTag(WeekdaySlot.WEDNESDAY))
             .assertContentDescriptionEquals(expectedWedDesc)
@@ -115,6 +127,7 @@ class WeeklyBarChartTest {
         // total usage duration and the number of recorded days.
         composeRule
             .onNodeWithTag(WEEKLY_CHART_SUMMARY_TAG)
+            .assertIsDisplayed()
             .assertContentDescriptionEquals(
                 "Weekly screen time total: 3 h across 2 days recorded."
             )
@@ -143,6 +156,7 @@ class WeeklyBarChartTest {
             context.getString(R.string.weekday_full_mon),
             context.getString(R.string.duration_minutes, 0)
         )
+
         val expectedTueDesc = context.getString(
             R.string.weekly_chart_bar_description_no_data,
             context.getString(R.string.weekday_full_tue)
@@ -151,6 +165,7 @@ class WeeklyBarChartTest {
         composeRule
             .onNodeWithTag(weeklyBarTestTag(WeekdaySlot.MONDAY))
             .assertContentDescriptionEquals(expectedMonDesc)
+
         composeRule
             .onNodeWithTag(weeklyBarTestTag(WeekdaySlot.TUESDAY))
             .assertContentDescriptionEquals(expectedTueDesc)

@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -56,8 +58,7 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // US-04: the user can change the permission in the Android settings,
-    // so it is checked again every time this screen is shown
+    // US-04: Refresh permissions when returning from Android settings.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshPermissions()
     }
@@ -68,19 +69,26 @@ fun SettingsScreen(
         val permission = viewModel.permissionToRequest()
         val activity = context.findActivity()
 
-        // After a "no", Android shows no rationale only if the user chose "don't ask again"
         val shouldShowRationale = permission != null &&
-            activity != null &&
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+                activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    permission
+                )
 
-        viewModel.onPermissionResult(granted, shouldShowRationale)
+        viewModel.onPermissionResult(
+            granted,
+            shouldShowRationale
+        )
     }
 
     if (uiState.showPermissionExplanation) {
         WalkingPermissionDialog(
             onConfirm = {
                 viewModel.dismissPermissionExplanation()
-                viewModel.permissionToRequest()?.let { permissionLauncher.launch(it) }
+                viewModel.permissionToRequest()?.let {
+                    permissionLauncher.launch(it)
+                }
             },
             onDismiss = viewModel::dismissPermissionExplanation
         )
@@ -89,9 +97,19 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.settings_title),
+                        modifier = Modifier.semantics {
+                            heading()
+                        }
+                    )
+                },
                 navigationIcon = {
-                    TextButton(onClick = onBack) {
+                    TextButton(
+                        onClick = onBack,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
                         Text(stringResource(R.string.back))
                     }
                 }
@@ -114,20 +132,27 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .padding(padding)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Top
         ) {
             Text(
-                text = stringResource(R.string.settings_challenges_title),
+                text = stringResource(
+                    R.string.settings_challenges_title
+                ),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics {
+                    heading()
+                }
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = stringResource(R.string.settings_challenges_description),
+                text = stringResource(
+                    R.string.settings_challenges_description
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -135,27 +160,37 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             CapabilityOption(
-                title = stringResource(R.string.capability_can_walk),
-                description = stringResource(R.string.capability_walk_description),
+                title = stringResource(
+                    R.string.capability_can_walk
+                ),
+                description = stringResource(
+                    R.string.capability_walk_description
+                ),
                 checked = uiState.preferences.canWalk,
                 enabled = true,
                 onCheckedChange = viewModel::setCanWalk
             )
 
-            // US-04: only when walking is on and the permission is missing
+            // US-04: Show a notice when walking permission is missing.
             if (uiState.preferences.canWalk) {
                 WalkingPermissionNotice(
                     status = uiState.walkingPermission,
                     onAllow = viewModel::requestWalkingPermission,
-                    onOpenAppSettings = { openAppSettings(context) }
+                    onOpenAppSettings = {
+                        openAppSettings(context)
+                    }
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             CapabilityOption(
-                title = stringResource(R.string.capability_can_do_math),
-                description = stringResource(R.string.capability_math_description),
+                title = stringResource(
+                    R.string.capability_can_do_math
+                ),
+                description = stringResource(
+                    R.string.capability_math_description
+                ),
                 checked = uiState.preferences.canDoMentalArithmetic,
                 enabled = true,
                 onCheckedChange = viewModel::setCanDoMentalArithmetic
@@ -164,9 +199,11 @@ fun SettingsScreen(
             if (uiState.showNoChallengeMessage) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Read by screen readers as soon as it appears
+                // Announce the message to screen readers.
                 Text(
-                    text = stringResource(R.string.capability_at_least_one),
+                    text = stringResource(
+                        R.string.capability_at_least_one
+                    ),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics {
                         liveRegion = LiveRegionMode.Polite
@@ -178,7 +215,9 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = stringResource(R.string.settings_save_error),
+                    text = stringResource(
+                        R.string.settings_save_error
+                    ),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics {
                         liveRegion = LiveRegionMode.Polite
@@ -197,7 +236,9 @@ fun SettingsScreen(
     }
 }
 
-/** Short explanation shown before the system permission question (US-04). */
+/**
+ * Short explanation shown before the system permission question (US-04).
+ */
 @Composable
 private fun WalkingPermissionDialog(
     onConfirm: () -> Unit,
@@ -205,24 +246,54 @@ private fun WalkingPermissionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.permission_walking_dialog_title)) },
-        text = { Text(stringResource(R.string.permission_walking_dialog_message)) },
+        title = {
+            Text(
+                text = stringResource(
+                    R.string.permission_walking_dialog_title
+                ),
+                modifier = Modifier.semantics {
+                    heading()
+                }
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    R.string.permission_walking_dialog_message
+                ),
+                modifier = Modifier.verticalScroll(
+                    rememberScrollState()
+                )
+            )
+        },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.permission_continue))
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(
+                    stringResource(R.string.permission_continue)
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.permission_not_now))
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(
+                    stringResource(R.string.permission_not_now)
+                )
             }
         }
     )
 }
 
 /**
- * Tells the user why the walking challenge is not available and what to do (US-04).
- * Nothing is shown when the permission is granted or not needed.
+ * Explains why the walking challenge is unavailable
+ * and provides an appropriate action (US-04).
+ *
+ * Nothing is shown when permission is granted or not needed.
  */
 @Composable
 private fun WalkingPermissionNotice(
@@ -230,7 +301,10 @@ private fun WalkingPermissionNotice(
     onAllow: () -> Unit,
     onOpenAppSettings: () -> Unit
 ) {
-    if (status == PermissionStatus.NOT_NEEDED || status == PermissionStatus.GRANTED) {
+    if (
+        status == PermissionStatus.NOT_NEEDED ||
+        status == PermissionStatus.GRANTED
+    ) {
         return
     }
 
@@ -241,13 +315,19 @@ private fun WalkingPermissionNotice(
     }
 
     val buttonText = when (status) {
-        PermissionStatus.NOT_GRANTED -> R.string.permission_allow
-        PermissionStatus.DENIED -> R.string.permission_try_again
-        else -> R.string.permission_open_app_settings
+        PermissionStatus.NOT_GRANTED ->
+            R.string.permission_allow
+
+        PermissionStatus.DENIED ->
+            R.string.permission_try_again
+
+        else ->
+            R.string.permission_open_app_settings
     }
 
-    // "Don't ask again": the system question cannot be shown, only the app settings can help
-    val onClick = if (status == PermissionStatus.DENIED_PERMANENTLY) {
+    val onClick = if (
+        status == PermissionStatus.DENIED_PERMANENTLY
+    ) {
         onOpenAppSettings
     } else {
         onAllow
@@ -266,7 +346,12 @@ private fun WalkingPermissionNotice(
 
     Spacer(modifier = Modifier.height(8.dp))
 
-    OutlinedButton(onClick = onClick) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+    ) {
         Text(stringResource(buttonText))
     }
 }
@@ -281,7 +366,7 @@ internal fun openAppSettings(context: Context) {
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        // No settings app on this phone: nothing else to do
+        // No settings app on this phone.
     }
 }
 

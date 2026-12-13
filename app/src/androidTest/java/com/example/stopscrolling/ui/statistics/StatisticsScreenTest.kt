@@ -43,6 +43,7 @@ class StatisticsScreenTest {
         val now = dayStart(9) + 14 * 60 * 60_000L
         val archived = listOf(DailyUsage(dayStart(8), 20 * 60_000L))
         val live = 45 * 60_000L
+
         return StatisticsUiState(
             selectedPeriod = period,
             weekly = WeeklyChartDataBuilder.build(archived, live, now, utc),
@@ -64,6 +65,7 @@ class StatisticsScreenTest {
         }
 
         composeRule.onNodeWithTag(STATISTICS_LOADING_TAG).assertIsDisplayed()
+
         composeRule
             .onNodeWithText(context.getString(R.string.statistics_loading))
             .assertIsDisplayed()
@@ -84,6 +86,7 @@ class StatisticsScreenTest {
         composeRule
             .onNodeWithText(context.getString(R.string.weekly_chart_title))
             .assertIsDisplayed()
+
         composeRule
             .onNodeWithTag(statisticsPeriodTestTag(StatisticsPeriod.WEEK))
             .assertIsSelected()
@@ -104,10 +107,14 @@ class StatisticsScreenTest {
         composeRule
             .onNodeWithText(context.getString(R.string.monthly_chart_title))
             .assertIsDisplayed()
+
         composeRule
             .onNodeWithTag(statisticsPeriodTestTag(StatisticsPeriod.MONTH))
             .assertIsSelected()
-        composeRule.onNodeWithTag(MONTHLY_CHART_SUMMARY_TAG).assertIsDisplayed()
+
+        composeRule
+            .onNodeWithTag(MONTHLY_CHART_SUMMARY_TAG)
+            .assertIsDisplayed()
 
         // Verify the complete accessibility description of the current week,
         // including its week number, date range, and total usage duration.
@@ -143,12 +150,16 @@ class StatisticsScreenTest {
     @Test
     fun emptyMonth_displaysTheNoDataMessage() {
         val now = dayStart(2) + 9 * 60 * 60_000L
+
         val emptyState = StatisticsUiState(
             selectedPeriod = StatisticsPeriod.MONTH,
             weekly = WeeklyChartDataBuilder.build(emptyList(), null, now, utc),
             monthly = MonthlyChartDataBuilder.build(emptyList(), null, now, utc),
             isLoading = false
         )
+
+        val title = context.getString(R.string.monthly_chart_no_data_title)
+        val subtitle = context.getString(R.string.monthly_chart_no_data_subtitle)
 
         composeRule.setContent {
             StopScrollingTheme {
@@ -160,9 +171,20 @@ class StatisticsScreenTest {
             }
         }
 
+        // Verify the visible text inside the cleared semantics container.
         composeRule
-            .onNodeWithText(context.getString(R.string.monthly_chart_no_data_title))
+            .onNodeWithText(title, useUnmergedTree = true)
             .assertIsDisplayed()
+
+        composeRule
+            .onNodeWithText(subtitle, useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        // Verify the combined screen-reader description.
+        composeRule
+            .onNodeWithTag(MONTHLY_CHART_SUMMARY_TAG)
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("$title. $subtitle")
     }
 
     @Test
@@ -172,7 +194,10 @@ class StatisticsScreenTest {
         composeRule.setContent {
             StopScrollingTheme {
                 StatisticsScreen(
-                    state = StatisticsUiState(isLoading = false, hasError = true),
+                    state = StatisticsUiState(
+                        isLoading = false,
+                        hasError = true
+                    ),
                     onBack = {},
                     onSelectPeriod = {},
                     onRetry = { retried = true }
@@ -183,6 +208,7 @@ class StatisticsScreenTest {
         composeRule
             .onNodeWithText(context.getString(R.string.statistics_error))
             .assertIsDisplayed()
+
         composeRule
             .onNodeWithText(context.getString(R.string.statistics_retry))
             .performClick()
